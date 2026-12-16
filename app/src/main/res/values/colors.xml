@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identidade visual: Seção 4 do escopo. -->
+    <color name="background_black">#0A0A0C</color>
+    <color name="surface_graphite">#17181C</color>
+    <color name="accent_electric_blue">#2F7BFF</color>
+    <color name="text_primary_white">#F5F6F8</color>
+    <color name="text_secondary_gray">#9298A3</color>
+</resources>

@@ -1,0 +1,47 @@
+name: Build APKs
+
+# Builda os dois apps (principal e demo) a cada push, sem precisar de Android
+# Studio instalado em lugar nenhum — tudo roda nos servidores gratuitos do GitHub.
+# O APK gerado fica disponível na aba "Actions" do repositório, em "Artifacts".
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Dar permissão de execução ao gradlew
+        run: chmod +x ./gradlew
+
+      - name: Rodar testes unitários do domínio
+        run: ./gradlew testDebugUnitTest
+
+      - name: Gerar APK debug — app principal
+        run: ./gradlew :app:assembleDebug
+
+      - name: Gerar APK debug — app de demonstração
+        run: ./gradlew :demo:assembleDebug
+
+      - name: Publicar APK do app principal
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobilador-ff-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publicar APK do app de demonstração
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobilador-ff-demo-debug
+          path: demo/build/outputs/apk/debug/*.apk

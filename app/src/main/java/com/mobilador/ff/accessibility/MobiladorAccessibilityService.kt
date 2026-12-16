@@ -1,0 +1,343 @@
+package com.mobilador.ff.accessibility
+
+import android.accessibilityservice.AccessibilityService
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
+import com.mobilador.ff.domain.device.PeripheralInfo
+import com.mobilador.ff.domain.engine.GestureCommand
+import com.mobilador.ff.domain.engine.InputMode
+import com.mobilador.ff.domain.engine.MappingEngine
+import com.mobilador.ff.domain.engine.ScreenGeometry
+import com.mobilador.ff.domain.engine.SessionCoordinator
+import com.mobilador.ff.domain.engine.SessionStateMachine
+import com.mobilador.ff.domain.engine.StrokeTracker
+import com.mobilador.ff.domain.model.MappingProfile
+import com.mobilador.ff.domain.model.MouseButtonType
+import com.mobilador.ff.domain.model.ReferenceArea
+import com.mobilador.ff.domain.model.SessionState
+import com.mobilador.ff.domain.model.WheelDirection
+import com.mobilador.ff.domain.profile.DefaultProfiles
+import com.mobilador.ff.domain.repository.DeviceRepository
+import com.mobilador.ff.domain.repository.ProfileRepository
+import com.mobilador.ff.input.PointerCaptureWindow
+import com.mobilador.ff.overlay.HudOverlay
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Serviço de acessibilidade (Seção 6/9): ponto central do Mobilador FF.
+ *
+ * Responsabilidades:
+ * 1. Interceptar teclas (onKeyEvent) e deltas do mouse (via [PointerCaptureWindow]).
+ * 2. Alimentar o [MappingEngine] com as entradas, gerando [GestureCommand]s.
+ * 3. Acumular comandos no [StrokeTracker].
+ * 4. Despachar quadros via [GestureDispatcher] na cadência correta
+ *    (só despacha o próximo quadro quando o anterior termina).
+ * 5. Hospedar a overlay [HudOverlay] (TYPE_ACCESSIBILITY_OVERLAY, sem permissão extra).
+ * 6. Reagir a mudanças de dispositivo via [SessionCoordinator].
+ *
+ * Restrição de segurança: este serviço NUNCA é ativado programaticamente.
+ * O usuário deve ativá-lo manualmente nas Configurações → Acessibilidade do Android,
+ * dando consentimento explícito (Seção 14).
+ *
+ * Sem root, sem PC, sem emulador, sem internet.
+ */
+@AndroidEntryPoint
+class MobiladorAccessibilityService : AccessibilityService() {
+
+    @Inject lateinit var profileRepository: ProfileRepository
+    @Inject lateinit var deviceRepository: DeviceRepository
+
+    // ---- Componentes ----
+    private lateinit var engine: MappingEngine
+    private lateinit var tracker: StrokeTracker
+    private lateinit var dispatcher: GestureDispatcher
+    private lateinit var coordinator: SessionCoordinator
+    private lateinit var pointerWindow: PointerCaptureWindow
+    private lateinit var hud: HudOverlay
+
+    private var geometry: ScreenGeometry? = null
+    private var referenceArea: ReferenceArea = ReferenceArea.FULL_SCREEN
+    private var sessionActive = false
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    // ---- Singleton de acesso para a UI ----
+    companion object {
+        @Volatile
+        var instance: MobiladorAccessibilityService? = null
+            private set
+    }
+
+    // ================================================================== Lifecycle
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+
+        // Inicializa com perfil padrão; substituído assim que o perfil ativo do banco carregar.
+        val defaultProfile = DefaultProfiles.freeFire(
+            id = java.util.UUID.randomUUID().toString(),
+            now = System.currentTimeMillis(),
+        )
+        engine = MappingEngine(defaultProfile)
+        tracker = StrokeTracker(maxStrokes = android.accessibilityservice.GestureDescription.getMaxStrokeCount())
+
+        dispatcher = GestureDispatcher(this).apply {
+            onFrameResult = { completed -> onGestureFrameResult(completed) }
+        }
+
+        coordinator = SessionCoordinator(
+            machine = SessionStateMachine(),
+            autoResumeOnReconnect = true,
+        )
+
+        pointerWindow = PointerCaptureWindow(this).apply {
+            listener = mouseListener
+        }
+
+        hud = HudOverlay(this)
+
+        updateScreenGeometry()
+        coordinator.onServiceAvailability(true)
+        // Perfil "pronto" assim que houver algum carregado (o padrão já conta).
+        coordinator.onProfileReady(engine.profile.controls.isNotEmpty())
+
+        observeActiveProfile()
+        observeConnectedDevices()
+    }
+
+    private fun observeActiveProfile() {
+        serviceScope.launch {
+            profileRepository.observeActive().collect { profile: MappingProfile? ->
+                if (profile != null) {
+                    updateProfile(profile)
+                    coordinator.onProfileReady(true)
+                } else {
+                    coordinator.onProfileReady(engine.profile.controls.isNotEmpty())
+                }
+            }
+        }
+    }
+
+    private fun observeConnectedDevices() {
+        serviceScope.launch {
+            deviceRepository.getConnectedDevices().collect { devices: List<PeripheralInfo> ->
+                coordinator.onDevicesChanged(devices.any { it.isUsable })
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        instance = null
+        stopSession()
+        pointerWindow.hide()
+        hud.hide()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Detecta mudança de janela para atualizar geometria
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            updateScreenGeometry()
+        }
+    }
+
+    override fun onInterrupt() {
+        // O sistema pediu que o serviço seja interrompido
+        pauseSession()
+    }
+
+    // ================================================================== Teclado
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (!sessionActive) return false
+
+        val result = engine.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN)
+        if (result.commands.isNotEmpty()) {
+            processCommands(result.commands)
+        }
+        return result.consumed
+    }
+
+    // ================================================================== Mouse (via PointerCaptureWindow)
+
+    private val mouseListener = object : PointerCaptureWindow.Listener {
+        override fun onMouseMove(dx: Float, dy: Float) {
+            if (!sessionActive) return
+            val commands = engine.onMouseMove(dx, dy, SystemClock.uptimeMillis())
+            if (commands.isNotEmpty()) processCommands(commands)
+            hud.cursorPosition = engine.cursor
+        }
+
+        override fun onMouseButton(button: MouseButtonType, pressed: Boolean) {
+            if (!sessionActive) return
+            val commands = engine.onMouseButton(button, pressed)
+            if (commands.isNotEmpty()) processCommands(commands)
+        }
+
+        override fun onWheel(direction: WheelDirection) {
+            if (!sessionActive) return
+            val commands = engine.onWheel(direction)
+            if (commands.isNotEmpty()) processCommands(commands)
+        }
+    }
+
+    // ================================================================== Despacho quadro a quadro
+
+    private fun processCommands(commands: List<GestureCommand>) {
+        tracker.applyAll(commands)
+        hud.activeStrokes = tracker.activeCount
+        tryDispatchFrame()
+    }
+
+    private fun tryDispatchFrame() {
+        if (dispatcher.isBusy) return // espera o anterior terminar
+        val geo = geometry ?: return
+
+        // Tick de timeout da mira
+        val tickCommands = engine.tick(SystemClock.uptimeMillis())
+        if (tickCommands.isNotEmpty()) tracker.applyAll(tickCommands)
+
+        val segments = tracker.nextFrame()
+        if (segments.isEmpty()) return
+
+        dispatcher.geometry = geo
+        dispatcher.referenceArea = referenceArea
+        dispatcher.dispatchFrame(segments)
+    }
+
+    private fun onGestureFrameResult(completed: Boolean) {
+        if (!completed) {
+            // O sistema cancelou o gesto (toque do usuário ou outro serviço).
+            // Reset dos strokes: recomeçam no próximo quadro.
+            tracker.onFrameCancelled()
+        }
+        // Despacha o próximo quadro se houver pendências
+        if (tracker.hasPending()) {
+            tryDispatchFrame()
+        }
+    }
+
+    // ================================================================== Sessão (API para a UI)
+
+    fun startSession() {
+        if (sessionActive) return
+        sessionActive = true
+        updateScreenGeometry()
+        pointerWindow.show(useAccessibilityOverlay = true)
+        hud.show()
+        hud.state = SessionState.ACTIVE
+        coordinator.start()
+    }
+
+    fun pauseSession() {
+        if (!sessionActive) return
+        val released = engine.releaseAll()
+        if (released.isNotEmpty()) processCommands(released)
+        tracker.clear()
+        dispatcher.cancelPending()
+        pointerWindow.releaseCapture()
+        hud.state = SessionState.PAUSED
+        coordinator.pause()
+        sessionActive = false
+    }
+
+    fun resumeSession() {
+        if (sessionActive) return
+        sessionActive = true
+        pointerWindow.requestCapture()
+        hud.state = SessionState.ACTIVE
+        coordinator.resume()
+    }
+
+    fun stopSession() {
+        if (!sessionActive && coordinator.machine.state == SessionState.IDLE) return
+        val released = engine.releaseAll()
+        if (released.isNotEmpty()) {
+            tracker.applyAll(released)
+            // Tenta despachar os End/Cancel antes de parar
+            val segments = tracker.nextFrame()
+            if (segments.isNotEmpty()) dispatcher.dispatchFrame(segments)
+        }
+        tracker.clear()
+        dispatcher.cancelPending()
+        pointerWindow.hide()
+        hud.hide()
+        sessionActive = false
+        coordinator.stop()
+    }
+
+    fun updateProfile(profile: com.mobilador.ff.domain.model.MappingProfile) {
+        val released = engine.updateProfile(profile)
+        if (released.isNotEmpty()) processCommands(released)
+    }
+
+    fun setInputMode(mode: InputMode) {
+        val commands = engine.setMode(mode)
+        if (commands.isNotEmpty()) processCommands(commands)
+        hud.mode = engine.mode
+    }
+
+    fun toggleInputMode() {
+        val commands = engine.toggleMode()
+        if (commands.isNotEmpty()) processCommands(commands)
+        hud.mode = engine.mode
+    }
+
+    // ================================================================== Geometria
+
+    private fun updateScreenGeometry() {
+        val display = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            display ?: return
+        } else {
+            @Suppress("DEPRECATION")
+            (getSystemService(WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay
+        }
+
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        display.getRealMetrics(metrics)
+
+        val geo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val windowMetrics = (getSystemService(WINDOW_SERVICE) as android.view.WindowManager)
+                .currentWindowMetrics
+            val insets = windowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.systemBars()
+                        or android.view.WindowInsets.Type.displayCutout()
+                )
+            ScreenGeometry(
+                widthPx = metrics.widthPixels,
+                heightPx = metrics.heightPixels,
+                insetLeft = insets.left,
+                insetTop = insets.top,
+                insetRight = insets.right,
+                insetBottom = insets.bottom,
+            )
+        } else {
+            ScreenGeometry(
+                widthPx = metrics.widthPixels,
+                heightPx = metrics.heightPixels,
+            )
+        }
+
+        geometry = geo
+        engine.setArea(geo.widthPx, geo.heightPx)
+        dispatcher.geometry = geo
+    }
+
+    // ================================================================== Estado (diagnóstico)
+
+    val currentState: SessionState get() = coordinator.machine.state
+    val currentMode: InputMode get() = engine.mode
+    val activeStrokeCount: Int get() = engine.activeStrokeCount
+    val isActive: Boolean get() = sessionActive
+}

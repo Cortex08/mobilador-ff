@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- USB Host: só para identificar fabricante/modelo do periférico na tela de diagnóstico.
+         Não é necessária para teclado/mouse funcionarem como entrada (isso é nativo do Android). -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <!-- Bluetooth: pareamento padrão de teclado/mouse HID. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Overlay: HUD flutuante de sessão (Seção 10). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Notificação do serviço em primeiro plano (Android 13+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".core.MobiladorApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.MobiladorFF"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".presentation.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.MobiladorFF">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Seção 6/9: serviço de acessibilidade, só ativado com consentimento
+             explícito do usuário nas Configurações do Android. -->
+        <!-- Seção 6/9: serviço de acessibilidade — único mecanismo público para
+             traduzir teclado/mouse em toque (ver VIABILIDADE_TECNICA.md).
+             Só ativado com consentimento explícito do usuário nas Configurações
+             do Android. A overlay HUD roda dentro dele (TYPE_ACCESSIBILITY_OVERLAY). -->
+        <service
+            android:name=".accessibility.MobiladorAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+    </application>
+</manifest>

@@ -1,0 +1,16 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Assinatura de release — NUNCA versionar chaves privadas (Seção 18).
+/keystore.properties
+*.jks
+*.keystore
+

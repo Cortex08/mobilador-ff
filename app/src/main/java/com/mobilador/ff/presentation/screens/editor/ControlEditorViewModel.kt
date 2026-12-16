@@ -1,0 +1,112 @@
+package com.mobilador.ff.presentation.screens.editor
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mobilador.ff.domain.model.ControlMapping
+import com.mobilador.ff.domain.model.ControlType
+import com.mobilador.ff.domain.model.MappingProfile
+import com.mobilador.ff.domain.model.NormalizedPoint
+import com.mobilador.ff.domain.profile.ProfileOperations
+import com.mobilador.ff.domain.repository.ProfileRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class EditorUiState(
+    val profile: MappingProfile? = null,
+    val selectedControlIndex: Int = -1,
+    val showAddDialog: Boolean = false,
+    val gridDivisions: Int = 20,
+)
+
+@HiltViewModel
+class ControlEditorViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val profileRepository: ProfileRepository,
+) : ViewModel() {
+
+    private val profileId: String = savedStateHandle["profileId"] ?: ""
+
+    private val _uiState = MutableStateFlow(EditorUiState())
+    val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            profileRepository.getById(profileId)?.let { profile ->
+                _uiState.value = _uiState.value.copy(profile = profile)
+            }
+        }
+    }
+
+    fun selectControl(index: Int) {
+        _uiState.value = _uiState.value.copy(selectedControlIndex = index)
+    }
+
+    fun showAddDialog() {
+        _uiState.value = _uiState.value.copy(showAddDialog = true)
+    }
+
+    fun dismissAddDialog() {
+        _uiState.value = _uiState.value.copy(showAddDialog = false)
+    }
+
+    fun addControl(type: ControlType, label: String) {
+        val profile = _uiState.value.profile ?: return
+        viewModelScope.launch {
+            val updated = ProfileOperations.addControl(
+                profile = profile,
+                type = type,
+                label = label,
+                now = System.currentTimeMillis(),
+            )
+            profileRepository.save(updated)
+            _uiState.value = _uiState.value.copy(
+                profile = updated,
+                showAddDialog = false,
+                selectedControlIndex = updated.controls.size - 1,
+            )
+        }
+    }
+
+    fun moveControl(index: Int, newPosition: NormalizedPoint) {
+        val profile = _uiState.value.profile ?: return
+        if (index !in profile.controls.indices) return
+        val snapped = ProfileOperations.snapToGrid(newPosition, _uiState.value.gridDivisions)
+        val control = profile.controls[index]
+        val updatedControl = control.copy(position = snapped)
+        viewModelScope.launch {
+            val updated = ProfileOperations.updateControl(
+                profile = profile,
+                control = updatedControl,
+                now = System.currentTimeMillis(),
+            )
+            profileRepository.save(updated)
+            _uiState.value = _uiState.value.copy(profile = updated)
+        }
+    }
+
+    fun removeControl(index: Int) {
+        val profile = _uiState.value.profile ?: return
+        if (index !in profile.controls.indices) return
+        viewModelScope.launch {
+            val updated = ProfileOperations.removeControl(
+                profile = profile,
+                controlId = profile.controls[index].id,
+                now = System.currentTimeMillis(),
+            )
+            profileRepository.save(updated)
+            _uiState.value = _uiState.value.copy(
+                profile = updated,
+                selectedControlIndex = -1,
+            )
+        }
+    }
+
+    fun setGridDivisions(divisions: Int) {
+        _uiState.value = _uiState.value.copy(gridDivisions = divisions.coerceIn(5, 50))
+    }
+}
