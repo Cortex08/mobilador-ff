@@ -90,7 +90,9 @@ class DeviceConnectionMonitor(private val context: Context) {
 
     fun getCurrentRawDevices(): List<RawInputDevice> {
         val im = context.getSystemService(Context.INPUT_SERVICE) as InputManager
-        return im.inputDeviceIds.mapNotNull { id ->
+        // inputDeviceIds é IntArray (array primitivo); mapNotNull não tem overload
+        // para IntArray no stdlib, por isso o .toList() antes.
+        return im.inputDeviceIds.toList().mapNotNull { id ->
             val dev = InputDevice.getDevice(id) ?: return@mapNotNull null
             toRawInputDevice(dev)
         }

@@ -159,19 +159,21 @@ class ProfilesViewModel @Inject constructor(
 
     fun importProfile(text: String) {
         viewModelScope.launch {
-            try {
-                val profile = ProfileCodec.decode(
-                    text = text,
-                    newId = UUID.randomUUID().toString(),
-                    now = System.currentTimeMillis(),
-                )
-                profileRepository.save(profile)
-                _uiState.value = _uiState.value.copy(message = ProfileMessage.ImportSuccess)
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    message = ProfileMessage.ImportError(e.message ?: ""),
-                )
-            }
+            ProfileCodec.decode(
+                text = text,
+                newId = UUID.randomUUID().toString(),
+                now = System.currentTimeMillis(),
+            ).fold(
+                onSuccess = { profile ->
+                    profileRepository.save(profile)
+                    _uiState.value = _uiState.value.copy(message = ProfileMessage.ImportSuccess)
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        message = ProfileMessage.ImportError(error.message ?: ""),
+                    )
+                },
+            )
         }
     }
 

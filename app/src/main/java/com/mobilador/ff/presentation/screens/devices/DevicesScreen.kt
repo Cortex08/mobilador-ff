@@ -91,7 +91,7 @@ private fun DeviceCard(device: PeripheralInfo) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = if (device.hasMouse) Icons.Default.Mouse else Icons.Default.Keyboard
+            val icon = if (device.isMouse) Icons.Default.Mouse else Icons.Default.Keyboard
             androidx.compose.material3.Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -113,8 +113,8 @@ private fun DeviceCard(device: PeripheralInfo) {
                 Text(
                     text = buildString {
                         append(transportLabel)
-                        if (device.hasKeyboard) append(keyboardSuffix)
-                        if (device.hasMouse) append(mouseSuffix)
+                        if (device.isKeyboard) append(keyboardSuffix)
+                        if (device.isMouse) append(mouseSuffix)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
