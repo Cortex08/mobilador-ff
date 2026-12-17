@@ -7,26 +7,39 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Identidade visual da Seção 4: fundo preto, grafite, azul elétrico de destaque.
-private val MobiladorDarkColors = darkColorScheme(
-    background = Color(0xFF0A0A0C),
-    surface = Color(0xFF17181C),
-    primary = Color(0xFF2F7BFF),
-    onBackground = Color(0xFFF5F6F8),
-    onSurface = Color(0xFFF5F6F8),
-    secondary = Color(0xFF9298A3),
-    error = Color(0xFFFF5252),
+// Identidade visual (reskin): fundo branco, detalhes roxo — tema padrão/claro.
+private val MobiladorLightColors = lightColorScheme(
+    background = Color(0xFFFFFFFF),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFF4EEFC),
+    primary = Color(0xFF7C3AED),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFF4EEFC),
+    onPrimaryContainer = Color(0xFF5B21B6),
+    onBackground = Color(0xFF1C1B1F),
+    onSurface = Color(0xFF1C1B1F),
+    onSurfaceVariant = Color(0xFF5B21B6),
+    secondary = Color(0xFF6B6273),
+    error = Color(0xFFD32F2F),
+    outline = Color(0xFFD9CCF2),
 )
 
-// Variante clara da mesma identidade, para quem preferir tema claro (Seção 5 — Configurações).
-private val MobiladorLightColors = lightColorScheme(
-    background = Color(0xFFF5F6F8),
-    surface = Color(0xFFFFFFFF),
-    primary = Color(0xFF2F7BFF),
-    onBackground = Color(0xFF17181C),
-    onSurface = Color(0xFF17181C),
-    secondary = Color(0xFF5B6168),
-    error = Color(0xFFD32F2F),
+// Mesma identidade, em tema escuro (Seção 5 — Configurações): o roxo clareia
+// para manter contraste sobre o fundo quase-preto.
+private val MobiladorDarkColors = darkColorScheme(
+    background = Color(0xFF121014),
+    surface = Color(0xFF1E1B24),
+    surfaceVariant = Color(0xFF2A2433),
+    primary = Color(0xFFB794F6),
+    onPrimary = Color(0xFF3B0B82),
+    primaryContainer = Color(0xFF3B0B82),
+    onPrimaryContainer = Color(0xFFE9DDFB),
+    onBackground = Color(0xFFF5F6F8),
+    onSurface = Color(0xFFF5F6F8),
+    onSurfaceVariant = Color(0xFFD9CCF2),
+    secondary = Color(0xFFA79EB0),
+    error = Color(0xFFFF5252),
+    outline = Color(0xFF4A3F5C),
 )
 
 /** Preferência de tema persistida (Seção 5 — Configurações). */

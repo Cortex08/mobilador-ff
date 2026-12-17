@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Identidade visual: Seção 4 do escopo. -->
-    <color name="background_black">#0A0A0C</color>
-    <color name="surface_graphite">#17181C</color>
-    <color name="accent_electric_blue">#2F7BFF</color>
+    <!-- Identidade visual (reskin): fundo branco, detalhes roxo. -->
+    <color name="background_white">#FFFFFF</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="surface_lavender">#F4EEFC</color>
+    <color name="accent_purple">#7C3AED</color>
+    <color name="accent_purple_dark">#5B21B6</color>
+    <color name="text_primary_dark">#1C1B1F</color>
+    <color name="text_secondary_gray">#6B6273</color>
+
+    <!-- Variante escura (tema Dark em Configurações), mesma identidade roxa. -->
+    <color name="background_black">#121014</color>
+    <color name="surface_graphite">#1E1B24</color>
+    <color name="accent_purple_light">#B794F6</color>
     <color name="text_primary_white">#F5F6F8</color>
-    <color name="text_secondary_gray">#9298A3</color>
+    <color name="text_secondary_gray_dark">#A79EB0</color>
 </resources>

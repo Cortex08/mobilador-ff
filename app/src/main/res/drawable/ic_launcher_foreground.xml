@@ -11,19 +11,19 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Chassi do teclado -->
+    <!-- Chassi do teclado (detalhe roxo) -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#7C3AED"
         android:pathData="M20,36 L88,36 L88,76 L20,76 Z" />
 
-    <!-- Rebaixo interno (cor de fundo), cria efeito de moldura -->
-    <path
-        android:fillColor="#2F7BFF"
-        android:pathData="M25,41 L83,41 L83,71 L25,71 Z" />
-
-    <!-- Teclas: 3 fileiras + barra de espaço -->
+    <!-- Rebaixo interno (branco), cria efeito de moldura -->
     <path
         android:fillColor="#FFFFFF"
+        android:pathData="M25,41 L83,41 L83,71 L25,71 Z" />
+
+    <!-- Teclas: 3 fileiras + barra de espaço (detalhe roxo) -->
+    <path
+        android:fillColor="#7C3AED"
         android:pathData="
             M30,44 L34,44 L34,49 L30,49 Z
             M35.5,44 L39.5,44 L39.5,49 L35.5,49 Z

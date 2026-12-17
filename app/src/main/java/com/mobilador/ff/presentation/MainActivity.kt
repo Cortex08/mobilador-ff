@@ -38,6 +38,21 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Sincroniza a janela nativa (barra de status, values-night) com a
+            // preferência de tema salva — sem isso, ela segue só o sistema e
+            // destoa do MaterialTheme do Compose quando o usuário escolhe
+            // LIGHT ou DARK manualmente em Configurações.
+            LaunchedEffect(themePreference) {
+                val nightMode = when (ThemeMode.fromPreference(themePreference)) {
+                    ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                    ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                    ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                }
+                if (AppCompatDelegate.getDefaultNightMode() != nightMode) {
+                    AppCompatDelegate.setDefaultNightMode(nightMode)
+                }
+            }
+
             MobiladorTheme(themeMode = ThemeMode.fromPreference(themePreference)) {
                 val navController = rememberNavController()
                 MobiladorNavGraph(navController = navController)
