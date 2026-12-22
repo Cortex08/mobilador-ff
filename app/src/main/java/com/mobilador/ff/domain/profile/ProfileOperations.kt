@@ -2,6 +2,7 @@ package com.mobilador.ff.domain.profile
 
 import com.mobilador.ff.domain.model.ControlMapping
 import com.mobilador.ff.domain.model.ControlType
+import com.mobilador.ff.domain.model.InputSource
 import com.mobilador.ff.domain.model.MappingProfile
 import com.mobilador.ff.domain.model.NormalizedPoint
 import java.util.UUID
@@ -78,6 +79,10 @@ object ProfileOperations {
             n++
         }
     }
+
+    /** Troca (ou remove, passando null) a tecla/botão que suspende a mira (Seção 10.1). */
+    fun updateCursorToggleKey(profile: MappingProfile, source: InputSource?, now: Long): MappingProfile =
+        profile.copy(cursorToggleKey = source, updatedAt = now)
 
     fun addControl(profile: MappingProfile, type: ControlType, label: String, now: Long): MappingProfile {
         val size = when (type) {

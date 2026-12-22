@@ -17,8 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Qual entrada de um [ControlMapping] está sendo vinculada no momento (ver ControlEditorScreen). */
-enum class BindSlot { PRIMARY, MODIFIER, UP, DOWN, LEFT, RIGHT }
+/**
+ * Qual entrada está sendo vinculada no momento (ver ControlEditorScreen).
+ * CURSOR_TOGGLE é especial: não pertence a um [ControlMapping], mas ao perfil
+ * inteiro (tecla que suspende a mira, Seção 10.1 / MappingProfile.cursorToggleKey).
+ */
+enum class BindSlot { PRIMARY, MODIFIER, UP, DOWN, LEFT, RIGHT, CURSOR_TOGGLE }
 
 data class EditorUiState(
     val profile: MappingProfile? = null,
@@ -115,9 +119,12 @@ class ControlEditorViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(gridDivisions = divisions.coerceIn(5, 50))
     }
 
-    /** Abre o diálogo que escuta a próxima tecla/clique físico para vincular ao controle selecionado. */
+    /**
+     * Abre o diálogo que escuta a próxima tecla/clique físico. CURSOR_TOGGLE não
+     * depende de haver um controle selecionado (é uma tecla global do perfil).
+     */
     fun startBinding(slot: BindSlot) {
-        if (_uiState.value.selectedControlIndex < 0) return
+        if (slot != BindSlot.CURSOR_TOGGLE && _uiState.value.selectedControlIndex < 0) return
         _uiState.value = _uiState.value.copy(bindingSlot = slot)
     }
 
@@ -138,6 +145,16 @@ class ControlEditorViewModel @Inject constructor(
 
     private fun applyToSlot(slot: BindSlot, source: InputSource?) {
         val profile = _uiState.value.profile ?: return
+
+        if (slot == BindSlot.CURSOR_TOGGLE) {
+            viewModelScope.launch {
+                val updated = ProfileOperations.updateCursorToggleKey(profile, source, System.currentTimeMillis())
+                profileRepository.save(updated)
+                _uiState.value = _uiState.value.copy(profile = updated)
+            }
+            return
+        }
+
         val index = _uiState.value.selectedControlIndex
         if (index !in profile.controls.indices) return
         val control = profile.controls[index]
@@ -148,6 +165,7 @@ class ControlEditorViewModel @Inject constructor(
             BindSlot.DOWN -> control.copy(down = source)
             BindSlot.LEFT -> control.copy(left = source)
             BindSlot.RIGHT -> control.copy(right = source)
+            BindSlot.CURSOR_TOGGLE -> return // tratado acima
         }
         viewModelScope.launch {
             val updated = ProfileOperations.updateControl(profile, updatedControl, System.currentTimeMillis())

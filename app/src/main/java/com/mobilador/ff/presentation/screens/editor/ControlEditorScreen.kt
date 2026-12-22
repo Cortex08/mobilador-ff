@@ -132,6 +132,23 @@ fun ControlEditorScreen(
                     )
                 }
 
+                // --- Tecla global: suspender mira (pertence ao perfil, não a um controle) ---
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        text = stringResource(R.string.aim_suspend_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    BindChip(
+                        label = slotLabel(BindSlot.CURSOR_TOGGLE),
+                        value = profile.cursorToggleKey,
+                        onClick = { viewModel.startBinding(BindSlot.CURSOR_TOGGLE) },
+                        onClear = { viewModel.clearBinding(BindSlot.CURSOR_TOGGLE) },
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+
                 // --- Info do controle selecionado ---
                 if (state.selectedControlIndex in profile.controls.indices) {
                     val control = profile.controls[state.selectedControlIndex]
@@ -210,6 +227,9 @@ fun ControlEditorScreen(
             slotLabel = slotLabel(slot),
             onCapture = viewModel::applyBinding,
             onDismiss = viewModel::cancelBinding,
+            // "Suspender mira" só aceita tecla física: o banco (ProfileEntity) só
+            // persiste essa tecla como Int (keyCode), não InputSource genérico.
+            keysOnly = slot == BindSlot.CURSOR_TOGGLE,
         )
     }
 }
@@ -239,6 +259,7 @@ private fun slotLabel(slot: BindSlot): String = when (slot) {
     BindSlot.DOWN -> stringResource(R.string.bind_slot_down)
     BindSlot.LEFT -> stringResource(R.string.bind_slot_left)
     BindSlot.RIGHT -> stringResource(R.string.bind_slot_right)
+    BindSlot.CURSOR_TOGGLE -> stringResource(R.string.bind_slot_cursor_toggle)
 }
 
 @Composable
@@ -311,6 +332,7 @@ private fun BindCaptureDialog(
     slotLabel: String,
     onCapture: (InputSource) -> Unit,
     onDismiss: () -> Unit,
+    keysOnly: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
@@ -329,16 +351,22 @@ private fun BindCaptureDialog(
                         false
                     }
                 }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.type == PointerEventType.Press) {
-                                mouseButtonFor(event.buttons)?.let { onCapture(InputSource.Mouse(it)) }
+                .then(
+                    if (keysOnly) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.type == PointerEventType.Press) {
+                                        mouseButtonFor(event.buttons)?.let { onCapture(InputSource.Mouse(it)) }
+                                    }
+                                }
                             }
                         }
-                    }
-                }
+                    },
+                )
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {

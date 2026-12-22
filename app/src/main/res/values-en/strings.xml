@@ -149,6 +149,7 @@
     <string name="show_hud_title">Show HUD</string>
     <string name="aim_suspend_title">Suspend aim</string>
     <string name="mapping_guide_title">Show key guide</string>
+    <string name="bind_slot_cursor_toggle">Key</string>
     <string name="show_hud_subtitle">Show the session indicator over the game</string>
     <string name="overlay_opacity_label">HUD opacity</string>
     <string name="diagnostics_section_title">Diagnostics</string>
