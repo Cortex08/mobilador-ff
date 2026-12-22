@@ -8,6 +8,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -100,12 +102,31 @@ class QuickPanelOverlay(
     }
 
     private fun buildBubbleView(): View {
-        val view = View(context)
+        // FrameLayout: o fundo oval colorido indica o estado da sessão (verde/
+        // laranja/vermelho/roxo), e por cima mostra a logo do app (MobiX),
+        // menor que a bolha para o anel colorido do estado continuar visível.
+        val view = FrameLayout(context)
         view.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(bubbleColorFor(callbacks.quickPanelSessionState()))
             setStroke(dp(2), Color.argb(180, 255, 255, 255))
         }
+
+        val logoSizePx = dp(BUBBLE_SIZE_DP - 16)
+        val logo = ImageView(context).apply {
+            setImageResource(R.drawable.app_logo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, v.width, v.height)
+                }
+            }
+        }
+        view.addView(
+            logo,
+            FrameLayout.LayoutParams(logoSizePx, logoSizePx, Gravity.CENTER),
+        )
 
         var downRawX = 0f
         var downRawY = 0f
