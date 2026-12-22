@@ -24,7 +24,16 @@ object DatabaseModule {
             context,
             MobiladorDatabase::class.java,
             MobiladorDatabase.NAME,
-        ).build()
+        )
+            // Sem isso, o dia que um campo do banco mudar (version bump) o app
+            // crasha ao abrir pra quem já tinha perfil salvo, sem nenhuma saída
+            // a não ser desinstalar. Enquanto não há migrações reais escritas,
+            // isso faz o Room recriar o banco do zero numa mudança de schema em
+            // vez de crashar. Em fase de testes (como agora) o custo é só perder
+            // perfis salvos localmente; antes de uma versão "de verdade" para
+            // usuários finais, isso deveria virar migrações reais (Migration).
+            .fallbackToDestructiveMigration()
+            .build()
 
     @Provides
     fun provideDeviceDao(db: MobiladorDatabase): DeviceDao = db.deviceDao()

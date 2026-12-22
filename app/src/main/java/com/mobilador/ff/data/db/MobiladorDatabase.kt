@@ -15,7 +15,11 @@ import com.mobilador.ff.data.dao.SessionDao
         SessionEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    // true exigiria configurar room.schemaLocation (não configurado neste projeto)
+    // para gerar o histórico de schema usado em migrações reais; sem isso o KSP só
+    // emitia um warning a cada build. Como o banco por ora usa
+    // fallbackToDestructiveMigration() (ver DatabaseModule), false evita o ruído.
+    exportSchema = false,
 )
 abstract class MobiladorDatabase : RoomDatabase() {
     abstract fun deviceDao(): DeviceDao

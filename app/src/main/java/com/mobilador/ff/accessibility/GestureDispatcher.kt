@@ -38,6 +38,16 @@ class GestureDispatcher(
     private val handler = Handler(Looper.getMainLooper())
     private var dispatching = false
 
+    /**
+     * Último [GestureDescription.StrokeDescription] despachado de cada dedo virtual
+     * (chave = strokeId), necessário para de fato chamar `continueStroke()` nele no
+     * quadro seguinte (ver bug corrigido em [dispatchFrame]: antes disto, todo quadro
+     * criava um StrokeDescription novo do zero mesmo quando [StrokeSegment.continuation]
+     * era true, então o sistema via cada quadro como um toque novo — daí a sensação de
+     * entrada "travada"/não contínua, em vez de um dedo realmente segurado na tela).
+     */
+    private val activeDescriptions = HashMap<String, GestureDescription.StrokeDescription>()
+
     /** Listener chamado quando um quadro termina (sucesso ou cancelamento). */
     var onFrameResult: ((completed: Boolean) -> Unit)? = null
 
@@ -49,6 +59,9 @@ class GestureDispatcher(
 
         override fun onCancelled(gestureDescription: GestureDescription?) {
             dispatching = false
+            // O sistema cancelou: todos os dedos levantaram. As StrokeDescription
+            // guardadas não são mais a continuação de nada — descarta.
+            activeDescriptions.clear()
             onFrameResult?.invoke(false)
         }
     }
@@ -79,15 +92,22 @@ class GestureDispatcher(
                 lineTo(toX, toY)
             }
 
-            val stroke = if (seg.continuation) {
+            val previous = if (seg.continuation) activeDescriptions[seg.strokeId] else null
+            val stroke = if (previous != null) {
                 @Suppress("NewApi") // minSdk 29 ≥ API 26 (continueStroke)
-                GestureDescription.StrokeDescription(
-                    path, 0L, FRAME_DURATION_MS, seg.willContinue,
-                )
+                previous.continueStroke(path, 0L, FRAME_DURATION_MS, seg.willContinue)
             } else {
+                // Primeiro quadro deste dedo (ou não tínhamos o anterior, por segurança):
+                // começa um toque novo de fato.
                 GestureDescription.StrokeDescription(
                     path, 0L, FRAME_DURATION_MS, seg.willContinue,
                 )
+            }
+
+            if (seg.willContinue) {
+                activeDescriptions[seg.strokeId] = stroke
+            } else {
+                activeDescriptions.remove(seg.strokeId)
             }
 
             builder.addStroke(stroke)
@@ -108,6 +128,7 @@ class GestureDispatcher(
         // Não há API para cancelar um gesto em andamento; simplesmente deixamos
         // ele completar/cancelar naturalmente e ignoramos o callback.
         dispatching = false
+        activeDescriptions.clear()
     }
 
     companion object {

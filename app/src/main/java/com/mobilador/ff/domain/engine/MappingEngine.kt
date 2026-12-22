@@ -41,6 +41,15 @@ class MappingEngine(
     var cursor: NormalizedPoint = NormalizedPoint.CENTER
         private set
 
+    /**
+     * Cache do controle AIM do perfil atual, recalculado só quando o perfil muda
+     * (ver [updateProfile]). Antes, [moveAim] fazia `profile.controls.firstOrNull{...}`
+     * a cada chamada — ou seja, a cada delta bruto do mouse (taxa de polling do
+     * mouse, podendo passar de 100/s), varrendo a lista de controles inteira em
+     * cima do caminho mais quente do app.
+     */
+    private var aimControl: ControlMapping? = profile.controls.firstOrNull { it.type == ControlType.AIM }
+
     private var areaWidthPx = DEFAULT_AREA_WIDTH
     private var areaHeightPx = DEFAULT_AREA_HEIGHT
     private var strokeSeq = 0L
@@ -79,6 +88,7 @@ class MappingEngine(
     fun updateProfile(newProfile: MappingProfile): List<GestureCommand> {
         val released = releaseAll()
         profile = newProfile
+        aimControl = newProfile.controls.firstOrNull { it.type == ControlType.AIM }
         return released
     }
 
@@ -285,7 +295,7 @@ class MappingEngine(
     }
 
     private fun moveAim(dx: Float, dy: Float, nowMs: Long): List<GestureCommand> {
-        val aim = profile.controls.firstOrNull { it.type == ControlType.AIM } ?: return emptyList()
+        val aim = aimControl ?: return emptyList()
         val (sx, sy) = SensitivityManager.scaleAim(dx, dy, profile.sensitivity)
         val limit = aim.size * areaHeightPx * REANCHOR_FRACTION
         val commands = mutableListOf<GestureCommand>()

@@ -245,7 +245,12 @@ class MobiladorAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        instance = null
+        // Só limpa a referência estática se ainda for a desta instância: se o
+        // serviço foi reiniciado rápido (ex.: usuário desligou/ligou a
+        // acessibilidade), o onServiceConnected() da instância nova já rodou e
+        // já setou `instance`, e o onDestroy() da instância velha, chegando
+        // depois, não pode apagar a referência válida que a UI está usando.
+        if (instance === this) instance = null
         stopSession()
         pointerWindow.hide()
         hud.hide()

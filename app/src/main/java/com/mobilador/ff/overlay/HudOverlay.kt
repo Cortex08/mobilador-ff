@@ -33,30 +33,43 @@ import com.mobilador.ff.domain.model.WheelDirection
  */
 class HudOverlay(private val context: Context) {
 
+    // Os setters abaixo só chamam invalidate() quando o valor de fato muda: sem isso,
+    // "hud.activeStrokes = tracker.activeCount" (chamado a CADA tecla/clique em
+    // processCommands()) redesenhava o overlay inteiro mesmo quando a contagem era
+    // igual à de antes — trabalho de desenho descartado no caminho mais quente do app.
+
     var state: SessionState = SessionState.IDLE
-        set(value) { field = value; hudView?.invalidate() }
+        set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     var mode: InputMode = InputMode.AIM
-        set(value) { field = value; hudView?.invalidate() }
+        set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     var cursorPosition: NormalizedPoint = NormalizedPoint.CENTER
-        set(value) { field = value; if (mode == InputMode.CURSOR) hudView?.invalidate() }
+        set(value) {
+            if (field != value) {
+                field = value
+                if (mode == InputMode.CURSOR) hudView?.invalidate()
+            }
+        }
 
     var activeStrokes: Int = 0
-        set(value) { field = value; hudView?.invalidate() }
+        set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     var opacity: Float = 0.7f
-        set(value) { field = value.coerceIn(0.1f, 1.0f); hudView?.invalidate() }
+        set(value) {
+            val coerced = value.coerceIn(0.1f, 1.0f)
+            if (field != coerced) { field = coerced; hudView?.invalidate() }
+        }
 
     var enabled: Boolean = true
 
     /** Controles do perfil ativo, usados para desenhar o guia de mapeamento (Seção 10.1). */
     var controls: List<ControlMapping> = emptyList()
-        set(value) { field = value; hudView?.invalidate() }
+        set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     /** Liga/desliga o guia visual de teclas sobre o jogo (independente do indicador de estado). */
     var showMapping: Boolean = true
-        set(value) { field = value; hudView?.invalidate() }
+        set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     private var windowManager: WindowManager? = null
     private var hudView: HudView? = null

@@ -2,7 +2,6 @@ package com.mobilador.ff.input
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.os.Build
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
@@ -83,6 +82,10 @@ class PointerCaptureWindow(private val context: Context) {
             }
 
             setOnCapturedPointerListener { _, event ->
+                // Este listener só é chamado enquanto a captura está de fato ativa
+                // (contrato do Android), então já sabemos isCaptured = true aqui —
+                // sem precisar consultar hasPointerCapture() (ver handleMouseEvent).
+                isCaptured = true
                 handleMouseEvent(event)
             }
         }
@@ -148,11 +151,6 @@ class PointerCaptureWindow(private val context: Context) {
                 if (vScroll > 0) l.onWheel(WheelDirection.UP)
                 else if (vScroll < 0) l.onWheel(WheelDirection.DOWN)
             }
-        }
-
-        // Atualiza estado de captura
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            isCaptured = captureView?.hasPointerCapture() ?: false
         }
 
         return true
