@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -71,6 +72,15 @@ class HudOverlay(private val context: Context) {
     var showMapping: Boolean = true
         set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
+    /** Liga/desliga o contador de FPS no canto superior direito (Seção 10.2). */
+    var showFps: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                if (value) hudView?.startFpsCounter() else hudView?.stopFpsCounter()
+            }
+        }
+
     private var windowManager: WindowManager? = null
     private var hudView: HudView? = null
 
@@ -96,9 +106,11 @@ class HudOverlay(private val context: Context) {
         val view = HudView(context)
         hudView = view
         wm.addView(view, params)
+        if (showFps) view.startFpsCounter()
     }
 
     fun hide() {
+        hudView?.stopFpsCounter()
         hudView?.let { windowManager?.removeView(it) }
         hudView = null
         windowManager = null
@@ -133,6 +145,50 @@ class HudOverlay(private val context: Context) {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             setShadowLayer(3f, 0f, 0f, Color.BLACK)
+        }
+        private val fpsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.RIGHT
+            textSize = 28f
+            setShadowLayer(4f, 0f, 0f, Color.BLACK)
+        }
+
+        // ---- Contador de FPS (Seção 10.2) ----
+        // Conta os callbacks de vsync entregues a esta janela via Choreographer: é a
+        // mesma técnica usada por apps "FPS meter" sem root (não há API pública para
+        // ler a taxa de quadros do jogo em si), então o número reflete a taxa de
+        // atualização da tela/composição do sistema, não quadros internos do jogo.
+        private var fpsFramesThisWindow = 0
+        private var fpsWindowStartNanos = 0L
+        private var lastFps = 0
+        private var fpsCounterRunning = false
+        private val fpsFrameCallback = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!fpsCounterRunning) return
+                if (fpsWindowStartNanos == 0L) fpsWindowStartNanos = frameTimeNanos
+                fpsFramesThisWindow++
+                val elapsedNanos = frameTimeNanos - fpsWindowStartNanos
+                if (elapsedNanos >= 1_000_000_000L) {
+                    lastFps = (fpsFramesThisWindow * 1_000_000_000.0 / elapsedNanos).toInt()
+                    fpsFramesThisWindow = 0
+                    fpsWindowStartNanos = frameTimeNanos
+                    invalidate()
+                }
+                Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
+
+        fun startFpsCounter() {
+            if (fpsCounterRunning) return
+            fpsCounterRunning = true
+            fpsFramesThisWindow = 0
+            fpsWindowStartNanos = 0L
+            Choreographer.getInstance().postFrameCallback(fpsFrameCallback)
+        }
+
+        fun stopFpsCounter() {
+            fpsCounterRunning = false
+            lastFps = 0
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -171,6 +227,12 @@ class HudOverlay(private val context: Context) {
                     INDICATOR_MARGIN + INDICATOR_RADIUS * 2 + 100f,
                     INDICATOR_MARGIN + INDICATOR_RADIUS + textPaint.textSize / 3,
                     textPaint)
+            }
+
+            // Contador de FPS (canto superior direito)
+            if (showFps && fpsCounterRunning) {
+                fpsPaint.alpha = alpha
+                canvas.drawText("$lastFps FPS", width - INDICATOR_MARGIN, INDICATOR_MARGIN + fpsPaint.textSize, fpsPaint)
             }
 
             // Cursor virtual no modo CURSOR

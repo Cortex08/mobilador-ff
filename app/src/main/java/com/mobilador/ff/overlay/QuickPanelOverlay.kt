@@ -46,6 +46,8 @@ class QuickPanelOverlay(
         fun onQuickPanelAimSuspendedChange(suspended: Boolean)
         fun quickPanelMappingGuideEnabled(): Boolean
         fun onQuickPanelMappingGuideEnabledChange(enabled: Boolean)
+        fun quickPanelFpsEnabled(): Boolean
+        fun onQuickPanelFpsEnabledChange(enabled: Boolean)
         fun onQuickPanelPauseResume()
         fun onQuickPanelStop()
         fun onQuickPanelApplyPreset(preset: SensitivityPreset)
@@ -312,6 +314,15 @@ class QuickPanelOverlay(
             addView(Switch(context).apply {
                 isChecked = callbacks.quickPanelMappingGuideEnabled()
                 setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelMappingGuideEnabledChange(checked) }
+            })
+        })
+        root.addView(row {
+            addView(label(context.getString(R.string.fps_counter_title)).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(Switch(context).apply {
+                isChecked = callbacks.quickPanelFpsEnabled()
+                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelFpsEnabledChange(checked) }
             })
         })
         root.addView(row {

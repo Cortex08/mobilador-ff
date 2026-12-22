@@ -180,6 +180,13 @@ class MobiladorAccessibilityService : AccessibilityService() {
             quickPanel.refresh()
         }
 
+        override fun quickPanelFpsEnabled(): Boolean = hud.showFps
+
+        override fun onQuickPanelFpsEnabledChange(enabled: Boolean) {
+            hud.showFps = enabled
+            quickPanel.refresh()
+        }
+
         override fun onQuickPanelPauseResume() {
             if (coordinator.machine.state == SessionState.PAUSED) resumeSession() else pauseSession()
         }

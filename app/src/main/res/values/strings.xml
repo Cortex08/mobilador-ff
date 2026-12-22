@@ -155,6 +155,7 @@
     <string name="show_hud_title">Exibir HUD</string>
     <string name="aim_suspend_title">Suspender mira</string>
     <string name="mapping_guide_title">Mostrar mapeamento</string>
+    <string name="fps_counter_title">Mostrar FPS</string>
     <string name="bind_slot_cursor_toggle">Tecla</string>
     <string name="show_hud_subtitle">Mostrar indicador de estado sobre o jogo</string>
     <string name="overlay_opacity_label">Opacidade da HUD</string>
