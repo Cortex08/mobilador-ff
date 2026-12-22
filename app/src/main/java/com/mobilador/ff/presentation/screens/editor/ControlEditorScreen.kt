@@ -1,5 +1,6 @@
 package com.mobilador.ff.presentation.screens.editor
 
+import android.view.MotionEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -7,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -14,13 +16,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,16 +47,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.pointerInteropFilter
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mobilador.ff.R
 import com.mobilador.ff.domain.model.ControlType
+import com.mobilador.ff.domain.model.InputSource
+import com.mobilador.ff.domain.model.MouseButtonType
 import com.mobilador.ff.domain.model.NormalizedPoint
+import com.mobilador.ff.domain.model.WheelDirection
 import com.mobilador.ff.presentation.components.MobiladorTopBar
 
 @Composable
@@ -124,16 +144,30 @@ fun ControlEditorScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                         )
-                        Text(
-                            text = stringResource(
-                                R.string.control_key_line,
-                                control.boundSources().joinToString {
-                                    com.mobilador.ff.domain.model.InputSourceCodec.encode(it) ?: "?"
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        val slots = slotsFor(control.type)
+                        if (slots.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.bind_slots_none),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        } else {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                slots.forEach { slot ->
+                                    val value = control.sourceFor(slot)
+                                    BindChip(
+                                        label = slotLabel(slot),
+                                        value = value,
+                                        onClick = { viewModel.startBinding(slot) },
+                                        onClear = { viewModel.clearBinding(slot) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -162,6 +196,160 @@ fun ControlEditorScreen(
             onConfirm = { type, label -> viewModel.addControl(type, label) },
             onDismiss = viewModel::dismissAddDialog,
         )
+    }
+
+    // --- Diálogo de captura de tecla/botão do mouse ---
+    state.bindingSlot?.let { slot ->
+        BindCaptureDialog(
+            slotLabel = slotLabel(slot),
+            onCapture = viewModel::applyBinding,
+            onDismiss = viewModel::cancelBinding,
+        )
+    }
+}
+
+/** Quais "slots" de entrada cada tipo de controle aceita (ver ControlMapping). */
+private fun slotsFor(type: ControlType): List<BindSlot> = when (type) {
+    ControlType.TAP -> listOf(BindSlot.PRIMARY)
+    ControlType.COMBO -> listOf(BindSlot.PRIMARY, BindSlot.MODIFIER)
+    ControlType.JOYSTICK -> listOf(BindSlot.UP, BindSlot.DOWN, BindSlot.LEFT, BindSlot.RIGHT)
+    ControlType.AIM -> emptyList()
+}
+
+private fun com.mobilador.ff.domain.model.ControlMapping.sourceFor(slot: BindSlot): InputSource? = when (slot) {
+    BindSlot.PRIMARY -> primary
+    BindSlot.MODIFIER -> modifier
+    BindSlot.UP -> up
+    BindSlot.DOWN -> down
+    BindSlot.LEFT -> left
+    BindSlot.RIGHT -> right
+}
+
+@Composable
+private fun slotLabel(slot: BindSlot): String = when (slot) {
+    BindSlot.PRIMARY -> stringResource(R.string.bind_slot_primary)
+    BindSlot.MODIFIER -> stringResource(R.string.bind_slot_modifier)
+    BindSlot.UP -> stringResource(R.string.bind_slot_up)
+    BindSlot.DOWN -> stringResource(R.string.bind_slot_down)
+    BindSlot.LEFT -> stringResource(R.string.bind_slot_left)
+    BindSlot.RIGHT -> stringResource(R.string.bind_slot_right)
+}
+
+@Composable
+private fun formatInputSource(source: InputSource): String = when (source) {
+    is InputSource.Key -> android.view.KeyEvent.keyCodeToString(source.keyCode).removePrefix("KEYCODE_")
+    is InputSource.Mouse -> when (source.button) {
+        MouseButtonType.LEFT -> stringResource(R.string.bind_mouse_left)
+        MouseButtonType.RIGHT -> stringResource(R.string.bind_mouse_right)
+        MouseButtonType.MIDDLE -> stringResource(R.string.bind_mouse_middle)
+        MouseButtonType.BACK -> stringResource(R.string.bind_mouse_back)
+        MouseButtonType.FORWARD -> stringResource(R.string.bind_mouse_forward)
+    }
+    is InputSource.Wheel -> if (source.direction == WheelDirection.UP) {
+        stringResource(R.string.bind_wheel_up)
+    } else {
+        stringResource(R.string.bind_wheel_down)
+    }
+}
+
+private fun mouseButtonFor(actionButton: Int): MouseButtonType? = when (actionButton) {
+    MotionEvent.BUTTON_PRIMARY -> MouseButtonType.LEFT
+    MotionEvent.BUTTON_SECONDARY -> MouseButtonType.RIGHT
+    MotionEvent.BUTTON_TERTIARY -> MouseButtonType.MIDDLE
+    MotionEvent.BUTTON_BACK -> MouseButtonType.BACK
+    MotionEvent.BUTTON_FORWARD -> MouseButtonType.FORWARD
+    else -> null
+}
+
+@Composable
+private fun BindChip(
+    label: String,
+    value: InputSource?,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        val valueText = value?.let { formatInputSource(it) } ?: stringResource(R.string.bind_not_set)
+        Text(
+            text = "$label: $valueText",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        if (value != null) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.action_clear_binding),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .size(14.dp)
+                    .clickable(onClick = onClear),
+            )
+        }
+    }
+}
+
+/**
+ * Tela cheia e focável: captura a próxima tecla física do teclado (onKeyEvent)
+ * ou clique de botão do mouse (pointerInteropFilter lê o MotionEvent cru, já
+ * que Compose não expõe botão do mouse via API de ponteiro de alto nível).
+ */
+@Composable
+private fun BindCaptureDialog(
+    slotLabel: String,
+    onCapture: (InputSource) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .focusRequester(focusRequester)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown) {
+                        onCapture(InputSource.Key(event.nativeKeyEvent.keyCode))
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .pointerInteropFilter { motionEvent ->
+                    if (motionEvent.action == MotionEvent.ACTION_BUTTON_PRESS) {
+                        mouseButtonFor(motionEvent.actionButton)?.let { onCapture(InputSource.Mouse(it)) }
+                    }
+                    true
+                }
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.bind_dialog_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.bind_dialog_instruction, slotLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        }
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobilador.ff.domain.model.ControlMapping
 import com.mobilador.ff.domain.model.ControlType
+import com.mobilador.ff.domain.model.InputSource
 import com.mobilador.ff.domain.model.MappingProfile
 import com.mobilador.ff.domain.model.NormalizedPoint
 import com.mobilador.ff.domain.profile.ProfileOperations
@@ -16,11 +17,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Qual entrada de um [ControlMapping] está sendo vinculada no momento (ver ControlEditorScreen). */
+enum class BindSlot { PRIMARY, MODIFIER, UP, DOWN, LEFT, RIGHT }
+
 data class EditorUiState(
     val profile: MappingProfile? = null,
     val selectedControlIndex: Int = -1,
     val showAddDialog: Boolean = false,
     val gridDivisions: Int = 20,
+    val bindingSlot: BindSlot? = null,
 )
 
 @HiltViewModel
@@ -108,5 +113,46 @@ class ControlEditorViewModel @Inject constructor(
 
     fun setGridDivisions(divisions: Int) {
         _uiState.value = _uiState.value.copy(gridDivisions = divisions.coerceIn(5, 50))
+    }
+
+    /** Abre o diálogo que escuta a próxima tecla/clique físico para vincular ao controle selecionado. */
+    fun startBinding(slot: BindSlot) {
+        if (_uiState.value.selectedControlIndex < 0) return
+        _uiState.value = _uiState.value.copy(bindingSlot = slot)
+    }
+
+    fun cancelBinding() {
+        _uiState.value = _uiState.value.copy(bindingSlot = null)
+    }
+
+    /** Chamado pelo diálogo de captura assim que uma tecla ou botão do mouse é pressionado. */
+    fun applyBinding(source: InputSource) {
+        val slot = _uiState.value.bindingSlot ?: return
+        applyToSlot(slot, source)
+        _uiState.value = _uiState.value.copy(bindingSlot = null)
+    }
+
+    fun clearBinding(slot: BindSlot) {
+        applyToSlot(slot, null)
+    }
+
+    private fun applyToSlot(slot: BindSlot, source: InputSource?) {
+        val profile = _uiState.value.profile ?: return
+        val index = _uiState.value.selectedControlIndex
+        if (index !in profile.controls.indices) return
+        val control = profile.controls[index]
+        val updatedControl = when (slot) {
+            BindSlot.PRIMARY -> control.copy(primary = source)
+            BindSlot.MODIFIER -> control.copy(modifier = source)
+            BindSlot.UP -> control.copy(up = source)
+            BindSlot.DOWN -> control.copy(down = source)
+            BindSlot.LEFT -> control.copy(left = source)
+            BindSlot.RIGHT -> control.copy(right = source)
+        }
+        viewModelScope.launch {
+            val updated = ProfileOperations.updateControl(profile, updatedControl, System.currentTimeMillis())
+            profileRepository.save(updated)
+            _uiState.value = _uiState.value.copy(profile = updated)
+        }
     }
 }
