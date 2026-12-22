@@ -21,6 +21,7 @@ import com.mobilador.ff.domain.profile.DefaultProfiles
 import com.mobilador.ff.domain.repository.DeviceRepository
 import com.mobilador.ff.domain.repository.ProfileRepository
 import com.mobilador.ff.input.PointerCaptureWindow
+import com.mobilador.ff.integration.FreeFirePackages
 import com.mobilador.ff.overlay.HudOverlay
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,10 @@ class MobiladorAccessibilityService : AccessibilityService() {
     private var geometry: ScreenGeometry? = null
     private var referenceArea: ReferenceArea = ReferenceArea.FULL_SCREEN
     private var sessionActive = false
+
+    // ---- Ativação automática ao detectar o Free Fire em primeiro plano ----
+    private var freeFireForeground = false
+    private var autoActivatedByGame = false
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -144,9 +149,39 @@ class MobiladorAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Detecta mudança de janela para atualizar geometria
+        // Detecta mudança de janela para atualizar geometria e para saber se o
+        // Free Fire acabou de entrar ou sair do primeiro plano (ativação automática).
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             updateScreenGeometry()
+            onForegroundPackageChanged(event.packageName?.toString())
+        }
+    }
+
+    /**
+     * Ativação automática da sessão (Seção "abrir o jogo"): ao detectar que o
+     * Free Fire passou a ocupar a janela em primeiro plano, inicia a sessão
+     * sozinha — sem exigir toque manual em "Iniciar sessão" — desde que as
+     * condições de prontidão (dispositivo + perfil + serviço) já estejam
+     * satisfeitas, isto é, [SessionCoordinator] já esteja em READY. Ao sair do
+     * Free Fire, pausa automaticamente apenas a sessão que ela mesma iniciou,
+     * para não interromper uma sessão que o usuário tenha começado manualmente
+     * e queira manter mesmo trocando de app por um instante.
+     */
+    private fun onForegroundPackageChanged(packageName: String?) {
+        val isFreeFireNow = FreeFirePackages.isForegroundPackage(packageName)
+        if (isFreeFireNow == freeFireForeground) return
+        freeFireForeground = isFreeFireNow
+
+        if (isFreeFireNow) {
+            if (!sessionActive && coordinator.machine.state == SessionState.READY) {
+                autoActivatedByGame = true
+                startSession()
+            }
+        } else {
+            if (sessionActive && autoActivatedByGame) {
+                autoActivatedByGame = false
+                pauseSession()
+            }
         }
     }
 
@@ -272,6 +307,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         pointerWindow.hide()
         hud.hide()
         sessionActive = false
+        autoActivatedByGame = false
         coordinator.stop()
     }
 

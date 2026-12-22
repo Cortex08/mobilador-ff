@@ -1,9 +1,5 @@
-package com.mobilador.ff.demo
+package com.mobilador.ff.presentation.screens.testmapping
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,39 +29,46 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mobilador.ff.R
+import com.mobilador.ff.presentation.components.MobiladorTopBar
 import kotlin.random.Random
 
 /**
- * Ambiente de demonstração (Seção 11, etapa 7 do assistente) — app isolado, sem
- * nenhuma lógica de mapeamento própria. Serve apenas para o usuário sentir, em
- * segurança, o efeito do serviço de acessibilidade do Mobilador FF: ative o
- * mapeamento no app principal e tente "acertar" os alvos abaixo usando o
- * teclado/mouse configurado — os toques chegam aqui como em qualquer outro app,
- * exatamente como chegariam no jogo de verdade.
- *
- * Não envia nem recebe dados do Mobilador FF; os dois apps são independentes.
+ * Tela "Testar mapeamento" (antes um app `:demo` separado — Seção 11, etapa 7
+ * do assistente). Não tem nenhuma lógica própria de mapeamento: serve apenas
+ * para o usuário sentir, em segurança, o efeito do serviço de acessibilidade
+ * do Mobilador FF. Ative o mapeamento (ou deixe a ativação automática entrar
+ * em ação ao abrir o Free Fire) e tente "acertar" os alvos abaixo usando o
+ * teclado/mouse configurado — os toques chegam aqui como em qualquer outro app.
  */
-class DemoActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0E1A12)) {
-                    TargetRangeScreen()
-                }
-            }
+@Composable
+fun TestMappingScreen(onBack: () -> Unit) {
+    Scaffold(
+        topBar = { MobiladorTopBar(title = stringResource(R.string.test_mapping_title), onBack = onBack) },
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(Color(0xFF0E1A12)),
+        ) {
+            TargetTrainingArena()
         }
     }
 }
 
 private data class Target(val id: Int, val offset: Offset, val radius: Float)
 
+/**
+ * Núcleo reutilizável da arena de alvos: usado tanto pela [TestMappingScreen]
+ * quanto embutido no passo 7 do assistente inicial (ver `WizardScreen`).
+ */
 @Composable
-private fun TargetRangeScreen() {
+fun TargetTrainingArena(modifier: Modifier = Modifier, showHelp: Boolean = true) {
     var score by remember { mutableStateOf(0) }
-    var showHelp by remember { mutableStateOf(true) }
+    var helpVisible by remember { mutableStateOf(showHelp) }
     var nextId by remember { mutableStateOf(0) }
     var targets by remember {
         mutableStateOf(List(5) { randomTarget(nextId++) })
@@ -75,7 +79,7 @@ private fun TargetRangeScreen() {
         targets = targets.map { if (it.id == id) randomTarget(nextId++) else it }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             // Fundo quadriculado simples, só para dar noção de profundidade da "arena".
             val step = 48f
@@ -107,14 +111,14 @@ private fun TargetRangeScreen() {
         ) {
             Surface(color = Color(0x990E1A12), shape = CircleShape) {
                 Text(
-                    text = "Acertos: $score",
+                    text = stringResource(R.string.test_mapping_score, score),
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
 
-        if (showHelp) {
+        if (helpVisible) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -123,25 +127,22 @@ private fun TargetRangeScreen() {
                 Surface(color = Color(0xCC0E1A12), shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            text = "Ambiente de demonstração",
+                            text = stringResource(R.string.test_mapping_help_title),
                             color = Color.White,
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Ative o serviço de acessibilidade e inicie uma sessão no " +
-                                "Mobilador FF, depois volte para cá e tente acertar os alvos " +
-                                "usando o teclado e o mouse configurados. Este app não tem " +
-                                "nenhuma lógica própria de mapeamento — só recebe os toques.",
+                            text = stringResource(R.string.test_mapping_help_body),
                             color = Color(0xFFCCCCCC),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(12.dp))
                         Button(
-                            onClick = { showHelp = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E8E3E)),
+                            onClick = { helpVisible = false },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
                         ) {
-                            Text("Entendi, começar")
+                            Text(stringResource(R.string.test_mapping_help_dismiss))
                         }
                     }
                 }

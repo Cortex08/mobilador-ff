@@ -16,6 +16,7 @@ import com.mobilador.ff.presentation.screens.settings.SettingsScreen
 import com.mobilador.ff.presentation.screens.settings.PrivacyPolicyScreen
 import com.mobilador.ff.presentation.screens.settings.TermsOfUseScreen
 import com.mobilador.ff.presentation.screens.splash.SplashScreen
+import com.mobilador.ff.presentation.screens.testmapping.TestMappingScreen
 import com.mobilador.ff.presentation.screens.wizard.WizardScreen
 
 @Composable
@@ -50,7 +51,12 @@ fun MobiladorNavGraph(
                 onNavigateEditor = { profileId ->
                     navController.navigate(Screen.ControlEditor.createRoute(profileId))
                 },
+                onNavigateTestMapping = { navController.navigate(Screen.TestMapping.route) },
             )
+        }
+
+        composable(Screen.TestMapping.route) {
+            TestMappingScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Screen.Devices.route) {

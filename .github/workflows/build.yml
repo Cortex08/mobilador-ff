@@ -1,7 +1,7 @@
 name: Build APKs
 
-# Builda os dois apps (principal e demo) a cada push, sem precisar de Android
-# Studio instalado em lugar nenhum — tudo roda nos servidores gratuitos do GitHub.
+# Builda o app (um único APK) a cada push, sem precisar de Android Studio
+# instalado em lugar nenhum — tudo roda nos servidores gratuitos do GitHub.
 # O APK gerado fica disponível na aba "Actions" do repositório, em "Artifacts".
 
 on:
@@ -31,34 +31,24 @@ jobs:
       - name: Rodar testes unitários do domínio
         run: ./gradlew testDebugUnitTest
 
-      - name: Gerar APK debug — app principal
+      - name: Gerar APK debug
         run: ./gradlew :app:assembleDebug
 
-      - name: Gerar APK debug — app de demonstração
-        run: ./gradlew :demo:assembleDebug
-
-      - name: Publicar APK do app principal
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: mobilador-ff-debug
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Publicar APK do app de demonstração
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobilador-ff-demo-debug
-          path: demo/build/outputs/apk/debug/*.apk
-
       # Além dos "Artifacts" do Actions (que exigem abrir a página do GitHub),
-      # publica os dois APKs também num branch órfão "builds", sobrescrito a
-      # cada build. Isso permite buscar os APKs com um simples `git fetch`,
-      # sem depender de download HTTP do Azure Blob Storage usado pelos
-      # artifacts do Actions.
-      - name: Publicar APKs no branch builds (para download direto via git)
+      # publica o APK também num branch órfão "builds", sobrescrito a cada
+      # build. Isso permite buscar o APK com um simples `git fetch`, sem
+      # depender de download HTTP do Azure Blob Storage usado pelos artifacts
+      # do Actions.
+      - name: Publicar APK no branch builds (para download direto via git)
         run: |
           mkdir -p /tmp/apk-out
           cp app/build/outputs/apk/debug/*.apk /tmp/apk-out/mobilador-ff-debug.apk
-          cp demo/build/outputs/apk/debug/*.apk /tmp/apk-out/mobilador-ff-demo-debug.apk
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -69,5 +59,5 @@ jobs:
           cp /tmp/apk-out/*.apk builds/
           echo "Build ${{ github.run_number }} — commit ${{ github.sha }}" > builds/INFO.txt
           git add builds
-          git commit -m "Build ${{ github.run_number }}: APKs debug (app principal + demo)"
+          git commit -m "Build ${{ github.run_number }}: APK debug"
           git push origin builds-tmp:builds --force

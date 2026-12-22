@@ -14,6 +14,14 @@
     <!-- Notificação do serviço em primeiro plano (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Visibilidade de pacote (Android 11+/Seção "abrir o jogo"): só os dois
+         nomes de pacote do Free Fire, para o botão "Abrir Free Fire" e para a
+         ativação automática da sessão. NÃO usa QUERY_ALL_PACKAGES. -->
+    <queries>
+        <package android:name="com.dts.freefireth" />
+        <package android:name="com.dts.freefiremax" />
+    </queries>
+
     <application
         android:name=".core.MobiladorApplication"
         android:allowBackup="false"

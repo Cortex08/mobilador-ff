@@ -4,6 +4,14 @@
     <string name="accessibility_service_description">Permite que o MOBILADOR FF traduza comandos de teclado e mouse conectados em toques na tela, para uso com jogos. Não lê conteúdo de outros aplicativos.</string>
     <string name="splash_tagline">Teclado &amp; Mouse → Toque</string>
     <string name="action_settings">Configurações</string>
+    <string name="action_open_free_fire">Abrir Free Fire</string>
+    <string name="open_free_fire_subtitle">O mapeamento liga sozinho ao detectar o jogo</string>
+    <string name="action_test_mapping">Testar mapeamento</string>
+    <string name="test_mapping_title">Testar mapeamento</string>
+    <string name="test_mapping_score">Acertos: %1$d</string>
+    <string name="test_mapping_help_title">Ambiente de teste</string>
+    <string name="test_mapping_help_body">Ative o serviço de acessibilidade e inicie uma sessão no Mobilador FF (ou abra o Free Fire para a ativação automática), depois tente acertar os alvos usando o teclado e o mouse configurados.</string>
+    <string name="test_mapping_help_dismiss">Entendi, começar</string>
     <string name="session_section_title">Sessão</string>
     <string name="label_state">Estado</string>
     <string name="label_service">Serviço</string>

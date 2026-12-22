@@ -4,6 +4,14 @@
     <string name="accessibility_service_description">Lets MOBILADOR FF translate connected keyboard and mouse commands into on-screen touches, for use with games. Does not read content from other apps.</string>
     <string name="splash_tagline">Keyboard &amp; Mouse → Touch</string>
     <string name="action_settings">Settings</string>
+    <string name="action_open_free_fire">Open Free Fire</string>
+    <string name="open_free_fire_subtitle">Mapping turns on by itself when the game is detected</string>
+    <string name="action_test_mapping">Test mapping</string>
+    <string name="test_mapping_title">Test mapping</string>
+    <string name="test_mapping_score">Hits: %1$d</string>
+    <string name="test_mapping_help_title">Test environment</string>
+    <string name="test_mapping_help_body">Turn on the accessibility service and start a session in Mobilador FF (or open Free Fire for automatic activation), then try hitting the targets using your configured keyboard and mouse.</string>
+    <string name="test_mapping_help_dismiss">Got it, start</string>
     <string name="session_section_title">Session</string>
     <string name="label_state">State</string>
     <string name="label_service">Service</string>

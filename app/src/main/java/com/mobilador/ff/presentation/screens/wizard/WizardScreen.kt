@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mouse
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -108,7 +107,7 @@ fun WizardScreen(
                     4 -> StepPermissions(state.permissions)
                     5 -> StepFirstProfile(state.createdProfile) { viewModel.createFirstProfile() }
                     6 -> StepControls(state.createdProfile)
-                    7 -> StepDemoTest(state.tapCount) { viewModel.registerTap() }
+                    7 -> StepDemoTest()
                     8 -> StepFinalDiagnostics()
                 }
             }
@@ -276,31 +275,16 @@ private fun StepControls(profile: com.mobilador.ff.domain.model.MappingProfile?)
 }
 
 @Composable
-private fun StepDemoTest(tapCount: Int, onTap: () -> Unit) {
+private fun StepDemoTest() {
     StepTitle(stringResource(R.string.wizard_step7_title), stringResource(R.string.wizard_step7_body))
-    var pressed by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(160.dp)
-            .background(
-                color = if (pressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(16.dp),
-            )
-            .clickable {
-                pressed = !pressed
-                onTap()
-            },
-        contentAlignment = Alignment.Center,
+            .height(260.dp)
+            .background(color = Color(0xFF0E1A12), shape = RoundedCornerShape(16.dp)),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.TouchApp, contentDescription = null)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.wizard_tap_test_area))
-        }
+        com.mobilador.ff.presentation.screens.testmapping.TargetTrainingArena(showHelp = false)
     }
-    Spacer(Modifier.height(12.dp))
-    Text(stringResource(R.string.wizard_tap_count, tapCount), color = MaterialTheme.colorScheme.secondary)
 }
 
 @Composable

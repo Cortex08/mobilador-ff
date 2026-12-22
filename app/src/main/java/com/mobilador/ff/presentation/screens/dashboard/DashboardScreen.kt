@@ -1,5 +1,6 @@
 package com.mobilador.ff.presentation.screens.dashboard
 
+import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,23 +13,31 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mobilador.ff.R
 import com.mobilador.ff.domain.model.SessionState
+import com.mobilador.ff.integration.FreeFirePackages
 import com.mobilador.ff.presentation.components.MobiladorTopBar
 import com.mobilador.ff.presentation.components.PrimaryButton
 import com.mobilador.ff.presentation.components.SecondaryButton
@@ -42,9 +51,11 @@ fun DashboardScreen(
     onNavigateProfiles: () -> Unit,
     onNavigateSettings: () -> Unit,
     onNavigateEditor: (String) -> Unit,
+    onNavigateTestMapping: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -67,6 +78,48 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(Modifier.height(4.dp))
+
+            // --- Abrir Free Fire ---
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                onClick = {
+                    val intent = FreeFirePackages.launchIntent(context) ?: FreeFirePackages.playStoreIntent()
+                    runCatching { context.startActivity(intent) }
+                        .onFailure { if (it is ActivityNotFoundException) { /* sem Play Store disponível; ignora silenciosamente */ } }
+                },
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        Icons.Default.SportsEsports,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.action_open_free_fire),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.open_free_fire_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
 
             // --- Estado da sessão ---
             SectionCard {
@@ -101,6 +154,13 @@ fun DashboardScreen(
                         onResume = viewModel::resumeSession,
                         onStop = viewModel::stopSession,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = onNavigateTestMapping,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    ) {
+                        Text(stringResource(R.string.action_test_mapping))
+                    }
                 }
             }
 

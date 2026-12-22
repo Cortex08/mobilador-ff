@@ -17,6 +17,7 @@ sealed class Screen(val route: String) {
     }
     data object Settings : Screen("settings")
     data object Diagnostics : Screen("diagnostics")
+    data object TestMapping : Screen("test_mapping")
     data object PrivacyPolicy : Screen("privacy_policy")
     data object TermsOfUse : Screen("terms_of_use")
 }

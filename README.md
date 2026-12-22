@@ -6,10 +6,9 @@ App Android nativo (Kotlin + Jetpack Compose) para mapear teclado e mouse físic
 
 ```
 mobilador-ff/
-├── app/            módulo principal: domínio, dados (Room/DataStore), serviço de
-│                   acessibilidade, overlay/HUD, telas Compose, assistente de 1ª execução
-├── demo/           app de demonstração separado — área de alvos para testar o
-│                   mapeamento sem precisar abrir o Free Fire de verdade
+├── app/            módulo único: domínio, dados (Room/DataStore), serviço de
+│                   acessibilidade, overlay/HUD, telas Compose, assistente de 1ª
+│                   execução, "Abrir Free Fire" e a tela "Testar mapeamento"
 ├── VIABILIDADE_TECNICA.md
 └── README.md
 ```
@@ -21,20 +20,22 @@ mobilador-ff/
 - `device/` — `DeviceConnectionMonitor`, classificação de periféricos (`PeripheralClassifier`).
 - `accessibility/` — `MobiladorAccessibilityService`: captura teclado via `onKeyEvent`, mouse via `PointerCaptureWindow`, despacha gestos via `GestureDispatcher`, reconcilia o estado da sessão (`SessionCoordinator`) com periféricos conectados e perfil ativo.
 - `overlay/` — `HudOverlay` (HUD de status, `TYPE_ACCESSIBILITY_OVERLAY`, sem permissão extra).
-- `presentation/` — telas Compose (Splash, Wizard de 1ª execução, Dashboard, Dispositivos, Perfis, Editor de controles, Sensibilidade, Configurações, Diagnóstico, Privacidade/Termos) + navegação.
+- `presentation/` — telas Compose (Splash, Wizard de 1ª execução, Dashboard, Dispositivos, Perfis, Editor de controles, Sensibilidade, Configurações, Diagnóstico, Privacidade/Termos, Testar mapeamento) + navegação.
+- `integration/` — `FreeFirePackages`: detecção do pacote instalado do Free Fire (clássico ou MAX) e intents de abertura/Play Store, usados pelo botão "Abrir Free Fire" e pela ativação automática da sessão.
 - `diagnostics/` — `DiagnosticsReport`, relatório exportável sem dados pessoais nem identificadores de hardware.
 - `permissions/` — `PermissionsHelper`: só consulta e abre telas do Android; **nunca ativa acessibilidade sozinho**.
 - `res/values{,-en,-es}/` — i18n completo (pt-BR, en, es), trocável em tempo real via Configurações.
 
-### Dentro de `demo/`
+### Testar mapeamento e abertura do Free Fire
 
-App Android independente (`com.mobilador.ff.demo`), sem nenhuma dependência do app principal. Mostra uma área com alvos circulares que respondem a toque — o objetivo é deixar o usuário confirmar que o serviço de acessibilidade do Mobilador FF está realmente convertendo teclado/mouse em toques, em qualquer app, sem precisar arriscar isso direto no Free Fire.
+O app é um único APK (o antigo app `:demo` separado foi incorporado como a tela "Testar mapeamento", acessível pelo Dashboard e reaproveitada no passo 7 do assistente). Ela mostra uma área com alvos circulares que respondem a toque, para o usuário confirmar que o serviço de acessibilidade está realmente convertendo teclado/mouse em toques, sem precisar arriscar isso direto no Free Fire.
+
+O Dashboard também tem um botão "Abrir Free Fire" (`com.dts.freefireth`/`com.dts.freefiremax`, com fallback para a Play Store caso nenhum esteja instalado). Além disso, o `MobiladorAccessibilityService` detecta sozinho quando o Free Fire passa a ocupar a tela em primeiro plano (via eventos `TYPE_WINDOW_STATE_CHANGED`) e ativa a sessão automaticamente quando as condições de prontidão já estão satisfeitas — sem exigir o toque manual em "Iniciar sessão" — e pausa a sessão automaticamente ao sair do jogo, se foi ela quem a iniciou.
 
 ## Build
 
 ```bash
-./gradlew assembleDebug          # gera o APK debug do app principal
-./gradlew :demo:assembleDebug    # gera o APK debug do app de demonstração
+./gradlew assembleDebug          # gera o APK debug
 ./gradlew testDebugUnitTest      # roda os testes unitários do domínio
 ./gradlew assembleRelease        # gera o APK de release (ver assinatura abaixo)
 ```
@@ -69,14 +70,14 @@ Sem esse arquivo, `assembleRelease` ainda funciona (gera um APK não assinado pa
 - Todas as telas da Seção 5 do escopo, com i18n completo em 3 idiomas.
 - Assistente de primeira execução (8 etapas: apresentação, identificação de periféricos, verificação de compatibilidade, permissões, criação do primeiro perfil, configuração dos controles, teste em ambiente de demonstração, diagnóstico final).
 - Diagnóstico exportável, sem dados pessoais.
-- App de demonstração separado, ícones adaptáveis (app principal e demo), configuração de assinatura de release, wrapper Gradle.
+- App único (sem módulo `:demo` separado): botão "Abrir Free Fire", ativação automática da sessão ao detectar o jogo em primeiro plano, tela "Testar mapeamento" reaproveitada no assistente, ícone adaptável, configuração de assinatura de release, wrapper Gradle.
 
 ## Limitação importante deste ambiente (seja honesto ao abrir isto)
 
 Este projeto foi escrito e revisado neste ambiente, que **não tem acesso aos repositórios Maven/Google** (`dl.google.com`, `repo.maven.apache.org`, `plugins.gradle.org` estão bloqueados na rede daqui). Por isso:
 
 - O núcleo de domínio (pasta `domain/`, Kotlin puro) foi de fato compilado e testado aqui.
-- O restante do projeto (Compose, Room, Hilt, `AccessibilityService`, o app `:demo`) **nunca foi compilado de verdade neste ambiente** — toda a auditoria foi feita lendo o código e cruzando manualmente as assinaturas reais de cada classe/método contra quem as chama, não com `./gradlew build`. Isso pegou e corrigiu diversos erros de compilação reais ao longo do projeto, mas não há garantia absoluta de que não sobrou nenhum — o primeiro `./gradlew build` num ambiente com rede (ou no Android Studio) é o próximo passo real de validação.
+- O restante do projeto (Compose, Room, Hilt, `AccessibilityService`) **nunca foi compilado de verdade neste ambiente** — toda a auditoria foi feita lendo o código e cruzando manualmente as assinaturas reais de cada classe/método contra quem as chama, não com `./gradlew build`. Isso pegou e corrigiu diversos erros de compilação reais ao longo do projeto, mas não há garantia absoluta de que não sobrou nenhum — o primeiro `./gradlew build` num ambiente com rede (ou no Android Studio) é o próximo passo real de validação.
 - Nunca foi testado em aparelho físico com teclado/mouse de verdade.
 - A Matriz de Compatibilidade da Seção 17 do escopo (obrigatória, não pode ser suposta) está vazia — só pode ser preenchida testando em aparelhos reais.
 
