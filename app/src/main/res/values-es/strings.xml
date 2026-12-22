@@ -155,6 +155,10 @@
     <string name="show_hud_title">Mostrar HUD</string>
     <string name="aim_suspend_title">Suspender mira</string>
     <string name="aim_suspend_subtitle">Cada sesión empieza con esto activado (mira apagada); desactívalo aquí para apuntar</string>
+    <string name="edit_hud_tab_aim_hud">Mira / HUD</string>
+    <string name="edit_hud_tab_general">General</string>
+    <string name="edit_hud_tab_diagnostics">Diagnóstico</string>
+    <string name="settings_action">Configuración</string>
     <string name="mapping_guide_title">Mostrar mapeo</string>
     <string name="fps_counter_title">Mostrar FPS</string>
     <string name="edit_hud_action">Editar HUD</string>

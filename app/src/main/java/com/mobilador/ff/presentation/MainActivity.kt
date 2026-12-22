@@ -27,9 +27,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Vindo do botão "Editar HUD" do painel rápido (em jogo): pula a
-        // splash/dashboard e abre direto em Configurações, na seção Overlay/HUD.
+        // Vindo do botão "Configurações" do painel rápido (em jogo): pula a
+        // splash/dashboard e abre direto em Configurações.
         val openSettingsDirectly = intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
+        // Vindo do botão "Editar HUD" dentro do painel flutuante de Configurações
+        // (aba Mira/HUD): abre direto no Editor de controles do perfil ativo, pra
+        // arrastar os botões mapeados pra onde quiser.
+        val openEditorProfileId = intent?.getStringExtra(EXTRA_OPEN_EDITOR_PROFILE_ID)
         setContent {
             val themePreference by appPreferences.theme.collectAsState(initial = "SYSTEM")
             val languagePreference by appPreferences.language.collectAsState(initial = "pt-BR")
@@ -61,7 +65,11 @@ class MainActivity : AppCompatActivity() {
                 val navController = rememberNavController()
                 MobiladorNavGraph(
                     navController = navController,
-                    startDestination = if (openSettingsDirectly) Screen.Settings.route else Screen.Splash.route,
+                    startDestination = when {
+                        openEditorProfileId != null -> Screen.ControlEditor.createRoute(openEditorProfileId)
+                        openSettingsDirectly -> Screen.Settings.route
+                        else -> Screen.Splash.route
+                    },
                 )
             }
         }
@@ -70,5 +78,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** Extra booleano: true faz a Activity abrir direto em Configurações. */
         const val EXTRA_OPEN_SETTINGS = "extra_open_settings"
+        /** Extra string: id do perfil — faz a Activity abrir direto no Editor de controles desse perfil. */
+        const val EXTRA_OPEN_EDITOR_PROFILE_ID = "extra_open_editor_profile_id"
     }
 }

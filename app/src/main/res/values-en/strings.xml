@@ -155,6 +155,10 @@
     <string name="show_hud_title">Show HUD</string>
     <string name="aim_suspend_title">Suspend aim</string>
     <string name="aim_suspend_subtitle">Every session starts with this on (aim off); turn it off here to aim</string>
+    <string name="edit_hud_tab_aim_hud">Aim / HUD</string>
+    <string name="edit_hud_tab_general">General</string>
+    <string name="edit_hud_tab_diagnostics">Diagnostics</string>
+    <string name="settings_action">Settings</string>
     <string name="mapping_guide_title">Show key guide</string>
     <string name="fps_counter_title">Show FPS</string>
     <string name="edit_hud_action">Edit HUD</string>

@@ -39,8 +39,8 @@ class QuickPanelOverlay(
         fun quickPanelSensitivity(): SensitivitySettings
         fun onQuickPanelHorizontalChange(value: Float)
         fun onQuickPanelVerticalChange(value: Float)
-        /** Abre a tela de Configurações → Overlay/HUD (mapeamento, FPS, HUD, opacidade). */
-        fun onQuickPanelEditHud()
+        /** Abre o painel flutuante de Configurações (mira, HUD, geral, diagnóstico). */
+        fun onQuickPanelOpenSettings()
         fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float)
     }
 
@@ -254,8 +254,8 @@ class QuickPanelOverlay(
         // Mapeamento, FPS, mostrar HUD, opacidade e "Suspender mira" viraram
         // uma única tela (Configurações → Overlay/HUD) em vez de switches soltos aqui.
         root.addView(spacer())
-        root.addView(smallButton(context.getString(R.string.edit_hud_action)) {
-            callbacks.onQuickPanelEditHud()
+        root.addView(smallButton(context.getString(R.string.settings_action)) {
+            callbacks.onQuickPanelOpenSettings()
             hidePanel()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)

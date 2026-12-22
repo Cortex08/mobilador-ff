@@ -26,6 +26,7 @@ import com.mobilador.ff.domain.repository.ProfileRepository
 import com.mobilador.ff.data.datastore.AppPreferences
 import com.mobilador.ff.input.PointerCaptureWindow
 import com.mobilador.ff.integration.FreeFirePackages
+import com.mobilador.ff.overlay.EditHudOverlay
 import com.mobilador.ff.overlay.HudOverlay
 import com.mobilador.ff.overlay.QuickPanelOverlay
 import com.mobilador.ff.presentation.MainActivity
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Serviço de acessibilidade (Seção 6/9): ponto central do Mobilador FF.
@@ -72,6 +74,16 @@ class MobiladorAccessibilityService : AccessibilityService() {
     private lateinit var pointerWindow: PointerCaptureWindow
     private lateinit var hud: HudOverlay
     private lateinit var quickPanel: QuickPanelOverlay
+    private lateinit var editHud: EditHudOverlay
+
+    // ---- Cache das preferências da aba "Geral"/"Diagnóstico" de Editar HUD (DataStore é async;
+    // o painel flutuante precisa do valor atual na hora de montar a view) ----
+    @Volatile private var cachedTheme = "SYSTEM"
+    @Volatile private var cachedLanguage = "pt-BR"
+    @Volatile private var cachedAutoConnectUsb = true
+    @Volatile private var cachedAutoConnectBt = true
+    @Volatile private var cachedVibrateOnConnect = true
+    @Volatile private var cachedDiagnosticsEnabled = true
 
     private var geometry: ScreenGeometry? = null
     private var referenceArea: ReferenceArea = ReferenceArea.FULL_SCREEN
@@ -119,6 +131,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
 
         hud = HudOverlay(this)
         quickPanel = QuickPanelOverlay(this, quickPanelCallbacks)
+        editHud = EditHudOverlay(this, editHudCallbacks)
 
         updateScreenGeometry()
         coordinator.onServiceAvailability(true)
@@ -128,6 +141,21 @@ class MobiladorAccessibilityService : AccessibilityService() {
         observeActiveProfile()
         observeConnectedDevices()
         observeOverlayPreferences()
+        observeEditHudExtraPreferences()
+    }
+
+    /**
+     * Preferências usadas só nas abas "Geral"/"Diagnóstico" do painel flutuante
+     * de Configurações — mantidas em cache porque o DataStore é assíncrono e o
+     * painel precisa montar a view com o valor atual na hora (sem esperar).
+     */
+    private fun observeEditHudExtraPreferences() {
+        serviceScope.launch { appPreferences.theme.collect { cachedTheme = it; editHud.refresh() } }
+        serviceScope.launch { appPreferences.language.collect { cachedLanguage = it; editHud.refresh() } }
+        serviceScope.launch { appPreferences.autoConnectUsb.collect { cachedAutoConnectUsb = it; editHud.refresh() } }
+        serviceScope.launch { appPreferences.autoConnectBt.collect { cachedAutoConnectBt = it; editHud.refresh() } }
+        serviceScope.launch { appPreferences.vibrateOnConnect.collect { cachedVibrateOnConnect = it; editHud.refresh() } }
+        serviceScope.launch { appPreferences.diagnosticsEnabled.collect { cachedDiagnosticsEnabled = it; editHud.refresh() } }
     }
 
     /**
@@ -161,6 +189,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
                     if (snapshot.enabled) hud.show() else hud.hide()
                 }
                 quickPanel.refresh()
+                editHud.refresh()
             }
         }
     }
@@ -187,7 +216,72 @@ class MobiladorAccessibilityService : AccessibilityService() {
             applySensitivityChange { SensitivityManager.edit(it) { s -> s.copy(vertical = value) } }
         }
 
-        override fun onQuickPanelEditHud() {
+        override fun onQuickPanelOpenSettings() {
+            editHud.toggle()
+        }
+
+        override fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float) {
+            serviceScope.launch { appPreferences.setQuickPanelPosition(xFraction, yFraction) }
+        }
+    }
+
+    // ================================================================== Painel flutuante de Configurações
+
+    private val editHudCallbacks = object : EditHudOverlay.Callbacks {
+        override fun editHudAimSuspended(): Boolean = engine.mode == InputMode.CURSOR
+        override fun onEditHudAimSuspendedChange(suspended: Boolean) = setAimSuspended(suspended)
+
+        override fun editHudOverlayEnabled(): Boolean = hud.enabled
+        override fun onEditHudOverlayEnabledChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setOverlayEnabled(enabled) }
+        }
+
+        override fun editHudOverlayOpacity(): Int = (hud.opacity * 100).roundToInt()
+        override fun onEditHudOverlayOpacityChange(value: Int) {
+            serviceScope.launch { appPreferences.setOverlayOpacity(value) }
+        }
+
+        override fun editHudMappingGuideEnabled(): Boolean = hud.showMapping
+        override fun onEditHudMappingGuideEnabledChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setMappingGuideEnabled(enabled) }
+        }
+
+        override fun editHudFpsCounterEnabled(): Boolean = hud.showFps
+        override fun onEditHudFpsCounterEnabledChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setFpsCounterEnabled(enabled) }
+        }
+
+        override fun editHudTheme(): String = cachedTheme
+        override fun onEditHudThemeChange(value: String) {
+            serviceScope.launch { appPreferences.setTheme(value) }
+        }
+
+        override fun editHudLanguage(): String = cachedLanguage
+        override fun onEditHudLanguageChange(value: String) {
+            serviceScope.launch { appPreferences.setLanguage(value) }
+        }
+
+        override fun editHudAutoConnectUsb(): Boolean = cachedAutoConnectUsb
+        override fun onEditHudAutoConnectUsbChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setAutoConnectUsb(enabled) }
+        }
+
+        override fun editHudAutoConnectBt(): Boolean = cachedAutoConnectBt
+        override fun onEditHudAutoConnectBtChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setAutoConnectBt(enabled) }
+        }
+
+        override fun editHudVibrateOnConnect(): Boolean = cachedVibrateOnConnect
+        override fun onEditHudVibrateOnConnectChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setVibrateOnConnect(enabled) }
+        }
+
+        override fun editHudDiagnosticsEnabled(): Boolean = cachedDiagnosticsEnabled
+        override fun onEditHudDiagnosticsEnabledChange(enabled: Boolean) {
+            serviceScope.launch { appPreferences.setDiagnosticsEnabled(enabled) }
+        }
+
+        override fun onEditHudOpenDiagnosticsReport() {
             val intent = Intent(this@MobiladorAccessibilityService, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -195,8 +289,12 @@ class MobiladorAccessibilityService : AccessibilityService() {
             startActivity(intent)
         }
 
-        override fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float) {
-            serviceScope.launch { appPreferences.setQuickPanelPosition(xFraction, yFraction) }
+        override fun onEditHudOpenControlEditor() {
+            val intent = Intent(this@MobiladorAccessibilityService, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_EDITOR_PROFILE_ID, engine.profile.id)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
         }
     }
 
@@ -241,6 +339,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         pointerWindow.hide()
         hud.hide()
         quickPanel.hide()
+        editHud.hide()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -421,6 +520,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         pointerWindow.hide()
         hud.hide()
         quickPanel.hide()
+        editHud.hide()
         sessionActive = false
         autoActivatedByGame = false
         coordinator.stop()
