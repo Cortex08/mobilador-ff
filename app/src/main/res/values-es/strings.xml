@@ -147,6 +147,7 @@
     <string name="vibrate_on_connect_subtitle">Vibrar cuando se conecte o desconecte un dispositivo</string>
     <string name="overlay_section_title">Superposición (HUD)</string>
     <string name="show_hud_title">Mostrar HUD</string>
+    <string name="aim_suspend_title">Suspender mira</string>
     <string name="show_hud_subtitle">Mostrar el indicador de estado sobre el juego</string>
     <string name="overlay_opacity_label">Opacidad del HUD</string>
     <string name="diagnostics_section_title">Diagnóstico</string>

@@ -165,6 +165,13 @@ class MobiladorAccessibilityService : AccessibilityService() {
         override fun quickPanelSensitivity(): SensitivitySettings = engine.profile.sensitivity
         override fun quickPanelHudEnabled(): Boolean = hud.enabled
         override fun quickPanelHudOpacityPercent(): Int = (hud.opacity * 100).roundToInt()
+        override fun quickPanelAimSuspended(): Boolean = engine.mode == InputMode.CURSOR
+
+        override fun onQuickPanelAimSuspendedChange(suspended: Boolean) {
+            val commands = engine.setMode(if (suspended) InputMode.CURSOR else InputMode.AIM)
+            if (commands.isNotEmpty()) processCommands(commands)
+            quickPanel.refresh()
+        }
 
         override fun onQuickPanelPauseResume() {
             if (coordinator.machine.state == SessionState.PAUSED) resumeSession() else pauseSession()

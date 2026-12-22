@@ -147,6 +147,7 @@
     <string name="vibrate_on_connect_subtitle">Vibrate when a device connects or disconnects</string>
     <string name="overlay_section_title">Overlay (HUD)</string>
     <string name="show_hud_title">Show HUD</string>
+    <string name="aim_suspend_title">Suspend aim</string>
     <string name="show_hud_subtitle">Show the session indicator over the game</string>
     <string name="overlay_opacity_label">HUD opacity</string>
     <string name="diagnostics_section_title">Diagnostics</string>

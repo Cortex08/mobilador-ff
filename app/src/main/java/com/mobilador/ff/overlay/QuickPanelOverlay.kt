@@ -41,6 +41,9 @@ class QuickPanelOverlay(
         fun quickPanelSensitivity(): SensitivitySettings
         fun quickPanelHudEnabled(): Boolean
         fun quickPanelHudOpacityPercent(): Int
+        /** true quando a mira (mouse) está suspensa — mouse vira cursor de menu em vez de mover a câmera. */
+        fun quickPanelAimSuspended(): Boolean
+        fun onQuickPanelAimSuspendedChange(suspended: Boolean)
         fun onQuickPanelPauseResume()
         fun onQuickPanelStop()
         fun onQuickPanelApplyPreset(preset: SensitivityPreset)
@@ -288,6 +291,15 @@ class QuickPanelOverlay(
             progressPercent = percentFromSensitivity(sensitivity.vertical),
             onChange = { percent -> callbacks.onQuickPanelVerticalChange(sensitivityFromPercent(percent)) },
         ))
+        root.addView(row {
+            addView(label(context.getString(R.string.aim_suspend_title)).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(Switch(context).apply {
+                isChecked = callbacks.quickPanelAimSuspended()
+                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelAimSuspendedChange(checked) }
+            })
+        })
 
         // ---- HUD ----
         root.addView(spacer())
