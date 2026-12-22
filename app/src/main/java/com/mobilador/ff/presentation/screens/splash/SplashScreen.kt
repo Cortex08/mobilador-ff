@@ -72,9 +72,9 @@ fun SplashScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    painter = painterResource(R.drawable.app_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(96.dp),
+                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(20.dp)),
                 )
             }
             Spacer(Modifier.height(16.dp))

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MOBILADOR FF</string>
-    <string name="accessibility_service_description">Permite que o MOBILADOR FF traduza comandos de teclado e mouse conectados em toques na tela, para uso com jogos. Não lê conteúdo de outros aplicativos.</string>
+    <string name="app_name">MobiX</string>
+    <string name="accessibility_service_description">Permite que o MobiX traduza comandos de teclado e mouse conectados em toques na tela, para uso com jogos. Não lê conteúdo de outros aplicativos.</string>
     <string name="splash_tagline">Teclado &amp; Mouse → Toque</string>
     <string name="action_settings">Configurações</string>
     <string name="action_open_free_fire">Abrir Free Fire</string>
@@ -10,7 +10,7 @@
     <string name="test_mapping_title">Testar mapeamento</string>
     <string name="test_mapping_score">Acertos: %1$d</string>
     <string name="test_mapping_help_title">Ambiente de teste</string>
-    <string name="test_mapping_help_body">Ative o serviço de acessibilidade e inicie uma sessão no Mobilador FF (ou abra o Free Fire para a ativação automática), depois tente acertar os alvos usando o teclado e o mouse configurados.</string>
+    <string name="test_mapping_help_body">Ative o serviço de acessibilidade e inicie uma sessão no MobiX (ou abra o Free Fire para a ativação automática), depois tente acertar os alvos usando o teclado e o mouse configurados.</string>
     <string name="test_mapping_help_dismiss">Entendi, começar</string>
     <string name="session_section_title">Sessão</string>
     <string name="label_state">Estado</string>
@@ -175,12 +175,12 @@
     <string name="version_row_title">Versão</string>
     <string name="check_updates_row_title">Verificar atualizações</string>
     <string name="update_check_dialog_title">Atualizações</string>
-    <string name="update_check_dialog_message">Você está usando a versão %1$s. O MOBILADOR FF funciona totalmente offline e não verifica atualizações pela internet automaticamente. Novas versões são distribuídas como um arquivo APK assinado pelo desenvolvedor — instale o novo APK para atualizar.</string>
+    <string name="update_check_dialog_message">Você está usando a versão %1$s. O MobiX funciona totalmente offline e não verifica atualizações pela internet automaticamente. Novas versões são distribuídas como um arquivo APK assinado pelo desenvolvedor — instale o novo APK para atualizar.</string>
     <string name="action_close">Fechar</string>
     <string name="diagnostics_title">Diagnóstico</string>
     <string name="report_generating">Gerando relatório…</string>
     <string name="action_share_report">Compartilhar relatório</string>
-    <string name="share_report_subject">MOBILADOR FF — Relatório de Diagnóstico</string>
+    <string name="share_report_subject">MobiX — Relatório de Diagnóstico</string>
     <string name="share_report_chooser_title">Compartilhar relatório</string>
     <string name="privacy_policy_title">Política de Privacidade</string>
     <string name="terms_of_use_title">Termos de Uso</string>
@@ -190,13 +190,13 @@
     <string name="action_finish">Concluir</string>
     <string name="action_skip">Pular</string>
     <string name="wizard_step_of">Etapa %1$d de %2$d</string>
-    <string name="wizard_step1_title">Bem-vindo ao Mobilador FF</string>
+    <string name="wizard_step1_title">Bem-vindo ao MobiX</string>
     <string name="wizard_step1_body">Este assistente vai te ajudar a conectar teclado e mouse, verificar compatibilidade, conceder as permissões necessárias e criar seu primeiro perfil de controles — tudo sem root, sem PC e sem internet.</string>
     <string name="wizard_step2_title">Identificação dos periféricos</string>
     <string name="wizard_step2_body">Conecte um teclado e um mouse via USB OTG ou Bluetooth. Detectamos automaticamente os dispositivos conectados.</string>
     <string name="wizard_no_devices">Nenhum periférico detectado ainda. Conecte um teclado ou mouse para continuar.</string>
     <string name="wizard_step3_title">Verificação de compatibilidade</string>
-    <string name="wizard_step3_body">Confira se os periféricos conectados são compatíveis com o Mobilador FF.</string>
+    <string name="wizard_step3_body">Confira se os periféricos conectados são compatíveis com o MobiX.</string>
     <string name="wizard_step4_title">Permissões necessárias</string>
     <string name="wizard_step4_body">O app nunca ativa serviços de acessibilidade sozinho — conceda cada permissão manualmente abaixo.</string>
     <string name="wizard_step5_title">Criação do primeiro perfil</string>
@@ -210,6 +210,6 @@
     <string name="wizard_tap_count">Toques registrados: %1$d</string>
     <string name="wizard_step8_title">Diagnóstico final</string>
     <string name="wizard_step8_body">Resumo da configuração. Você pode revisar tudo novamente em Configurações → Diagnóstico.</string>
-    <string name="privacy_policy_body">POLÍTICA DE PRIVACIDADE — MOBILADOR FF\n\nÚltima atualização: Dezembro de 2026\n\n1. DADOS COLETADOS\nO MOBILADOR FF NÃO coleta, armazena ou transmite nenhum dado pessoal do usuário. O aplicativo funciona inteiramente offline, sem conexão com servidores externos.\n\n2. PERMISSÕES\nO aplicativo solicita apenas as permissões estritamente necessárias para o funcionamento:\n• Serviço de Acessibilidade: para traduzir eventos de teclado/mouse em toques na tela. Nunca ativado sem consentimento explícito do usuário.\n• Sobreposição de tela: para exibir o indicador de estado (HUD) sobre o jogo.\n• Bluetooth: para detectar periféricos Bluetooth conectados.\n\nPermissões NÃO solicitadas: Contatos, SMS, Câmera, Microfone, Localização.\n\n3. DADOS LOCAIS\nConfigurações de perfis, mapeamentos e preferências são armazenados localmente no dispositivo, usando Room Database e DataStore. Esses dados nunca saem do aparelho.\n\n4. DIAGNÓSTICO\nO relatório de diagnóstico contém apenas informações técnicas do dispositivo (modelo, versão do Android, permissões). Não inclui dados pessoais e só é gerado/exportado manualmente pelo usuário.\n\n5. TERCEIROS\nO aplicativo não utiliza SDKs de analytics, publicidade ou rastreamento de terceiros.\n\n6. CONTATO\nPara dúvidas sobre privacidade, entre em contato pelo email informado na página do aplicativo na loja de distribuição.</string>
-    <string name="terms_of_use_body">TERMOS DE USO — MOBILADOR FF\n\nÚltima atualização: Dezembro de 2026\n\n1. ACEITAÇÃO\nAo usar o MOBILADOR FF, você concorda com estes termos.\n\n2. DESCRIÇÃO DO SERVIÇO\nO MOBILADOR FF é um mapeador de teclado e mouse para dispositivos Android. Ele traduz entradas de periféricos físicos (teclado e mouse conectados via USB-OTG ou Bluetooth) em toques na tela, utilizando o serviço de acessibilidade nativo do Android.\n\n3. USO PERMITIDO\nO aplicativo é uma ferramenta de acessibilidade e conveniência. O uso é de responsabilidade exclusiva do usuário. O MOBILADOR FF:\n• NÃO modifica arquivos de jogos ou aplicativos\n• NÃO lê memória de outros processos\n• NÃO injeta código em outros aplicativos\n• NÃO contorna sistemas anti-cheat\n• NÃO automatiza ações (sem aimbot, macros abusivas ou ESP)\n\n4. ISENÇÃO DE GARANTIAS\nO software é fornecido "como está", sem garantias de qualquer tipo. O desenvolvedor não garante compatibilidade com todos os jogos ou dispositivos.\n\n5. RISCO DO USUÁRIO\nO uso de periféricos externos em jogos competitivos pode violar os termos de serviço de alguns jogos. O desenvolvedor não se responsabiliza por penalidades aplicadas por terceiros (incluindo bans de jogos). O usuário assume integralmente esse risco.\n\n6. LIMITAÇÃO DE RESPONSABILIDADE\nEm nenhuma hipótese o desenvolvedor será responsável por danos diretos, indiretos, incidentais ou consequenciais decorrentes do uso do aplicativo.\n\n7. ALTERAÇÕES\nEstes termos podem ser atualizados a qualquer momento. O uso continuado do aplicativo após alterações constitui aceitação dos novos termos.</string>
+    <string name="privacy_policy_body">POLÍTICA DE PRIVACIDADE — MobiX\n\nÚltima atualização: Dezembro de 2026\n\n1. DADOS COLETADOS\nO MobiX NÃO coleta, armazena ou transmite nenhum dado pessoal do usuário. O aplicativo funciona inteiramente offline, sem conexão com servidores externos.\n\n2. PERMISSÕES\nO aplicativo solicita apenas as permissões estritamente necessárias para o funcionamento:\n• Serviço de Acessibilidade: para traduzir eventos de teclado/mouse em toques na tela. Nunca ativado sem consentimento explícito do usuário.\n• Sobreposição de tela: para exibir o indicador de estado (HUD) sobre o jogo.\n• Bluetooth: para detectar periféricos Bluetooth conectados.\n\nPermissões NÃO solicitadas: Contatos, SMS, Câmera, Microfone, Localização.\n\n3. DADOS LOCAIS\nConfigurações de perfis, mapeamentos e preferências são armazenados localmente no dispositivo, usando Room Database e DataStore. Esses dados nunca saem do aparelho.\n\n4. DIAGNÓSTICO\nO relatório de diagnóstico contém apenas informações técnicas do dispositivo (modelo, versão do Android, permissões). Não inclui dados pessoais e só é gerado/exportado manualmente pelo usuário.\n\n5. TERCEIROS\nO aplicativo não utiliza SDKs de analytics, publicidade ou rastreamento de terceiros.\n\n6. CONTATO\nPara dúvidas sobre privacidade, entre em contato pelo email informado na página do aplicativo na loja de distribuição.</string>
+    <string name="terms_of_use_body">TERMOS DE USO — MobiX\n\nÚltima atualização: Dezembro de 2026\n\n1. ACEITAÇÃO\nAo usar o MobiX, você concorda com estes termos.\n\n2. DESCRIÇÃO DO SERVIÇO\nO MobiX é um mapeador de teclado e mouse para dispositivos Android. Ele traduz entradas de periféricos físicos (teclado e mouse conectados via USB-OTG ou Bluetooth) em toques na tela, utilizando o serviço de acessibilidade nativo do Android.\n\n3. USO PERMITIDO\nO aplicativo é uma ferramenta de acessibilidade e conveniência. O uso é de responsabilidade exclusiva do usuário. O MobiX:\n• NÃO modifica arquivos de jogos ou aplicativos\n• NÃO lê memória de outros processos\n• NÃO injeta código em outros aplicativos\n• NÃO contorna sistemas anti-cheat\n• NÃO automatiza ações (sem aimbot, macros abusivas ou ESP)\n\n4. ISENÇÃO DE GARANTIAS\nO software é fornecido "como está", sem garantias de qualquer tipo. O desenvolvedor não garante compatibilidade com todos os jogos ou dispositivos.\n\n5. RISCO DO USUÁRIO\nO uso de periféricos externos em jogos competitivos pode violar os termos de serviço de alguns jogos. O desenvolvedor não se responsabiliza por penalidades aplicadas por terceiros (incluindo bans de jogos). O usuário assume integralmente esse risco.\n\n6. LIMITAÇÃO DE RESPONSABILIDADE\nEm nenhuma hipótese o desenvolvedor será responsável por danos diretos, indiretos, incidentais ou consequenciais decorrentes do uso do aplicativo.\n\n7. ALTERAÇÕES\nEstes termos podem ser atualizados a qualquer momento. O uso continuado do aplicativo após alterações constitui aceitação dos novos termos.</string>
 </resources>

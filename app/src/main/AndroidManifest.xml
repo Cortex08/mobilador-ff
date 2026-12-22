@@ -28,14 +28,14 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
-        android:theme="@style/Theme.MobiladorFF"
+        android:theme="@style/Theme.MobiX"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true">
 
         <activity
             android:name=".presentation.MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.MobiladorFF">
+            android:theme="@style/Theme.MobiX">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

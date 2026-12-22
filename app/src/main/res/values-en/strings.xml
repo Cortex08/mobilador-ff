@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MOBILADOR FF</string>
-    <string name="accessibility_service_description">Lets MOBILADOR FF translate connected keyboard and mouse commands into on-screen touches, for use with games. Does not read content from other apps.</string>
+    <string name="app_name">MobiX</string>
+    <string name="accessibility_service_description">Lets MobiX translate connected keyboard and mouse commands into on-screen touches, for use with games. Does not read content from other apps.</string>
     <string name="splash_tagline">Keyboard &amp; Mouse → Touch</string>
     <string name="action_settings">Settings</string>
     <string name="action_open_free_fire">Open Free Fire</string>
@@ -10,7 +10,7 @@
     <string name="test_mapping_title">Test mapping</string>
     <string name="test_mapping_score">Hits: %1$d</string>
     <string name="test_mapping_help_title">Test environment</string>
-    <string name="test_mapping_help_body">Turn on the accessibility service and start a session in Mobilador FF (or open Free Fire for automatic activation), then try hitting the targets using your configured keyboard and mouse.</string>
+    <string name="test_mapping_help_body">Turn on the accessibility service and start a session in MobiX (or open Free Fire for automatic activation), then try hitting the targets using your configured keyboard and mouse.</string>
     <string name="test_mapping_help_dismiss">Got it, start</string>
     <string name="session_section_title">Session</string>
     <string name="label_state">State</string>
@@ -175,12 +175,12 @@
     <string name="version_row_title">Version</string>
     <string name="check_updates_row_title">Check for updates</string>
     <string name="update_check_dialog_title">Updates</string>
-    <string name="update_check_dialog_message">You are using version %1$s. MOBILADOR FF works fully offline and does not check for updates over the internet automatically. New versions are distributed as a developer-signed APK file — install the new APK to update.</string>
+    <string name="update_check_dialog_message">You are using version %1$s. MobiX works fully offline and does not check for updates over the internet automatically. New versions are distributed as a developer-signed APK file — install the new APK to update.</string>
     <string name="action_close">Close</string>
     <string name="diagnostics_title">Diagnostics</string>
     <string name="report_generating">Generating report…</string>
     <string name="action_share_report">Share report</string>
-    <string name="share_report_subject">MOBILADOR FF — Diagnostics Report</string>
+    <string name="share_report_subject">MobiX — Diagnostics Report</string>
     <string name="share_report_chooser_title">Share report</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="terms_of_use_title">Terms of Use</string>
@@ -190,13 +190,13 @@
     <string name="action_finish">Finish</string>
     <string name="action_skip">Skip</string>
     <string name="wizard_step_of">Step %1$d of %2$d</string>
-    <string name="wizard_step1_title">Welcome to Mobilador FF</string>
+    <string name="wizard_step1_title">Welcome to MobiX</string>
     <string name="wizard_step1_body">This wizard will help you connect a keyboard and mouse, check compatibility, grant the needed permissions and create your first control profile — all without root, a PC or internet access.</string>
     <string name="wizard_step2_title">Peripheral identification</string>
     <string name="wizard_step2_body">Connect a keyboard and mouse via USB OTG or Bluetooth. We automatically detect connected devices.</string>
     <string name="wizard_no_devices">No peripherals detected yet. Connect a keyboard or mouse to continue.</string>
     <string name="wizard_step3_title">Compatibility check</string>
-    <string name="wizard_step3_body">Check whether the connected peripherals are compatible with Mobilador FF.</string>
+    <string name="wizard_step3_body">Check whether the connected peripherals are compatible with MobiX.</string>
     <string name="wizard_step4_title">Required permissions</string>
     <string name="wizard_step4_body">The app never enables accessibility services by itself — grant each permission manually below.</string>
     <string name="wizard_step5_title">Creating your first profile</string>
@@ -210,6 +210,6 @@
     <string name="wizard_tap_count">Taps registered: %1$d</string>
     <string name="wizard_step8_title">Final diagnostics</string>
     <string name="wizard_step8_body">Setup summary. You can review everything again in Settings → Diagnostics.</string>
-    <string name="privacy_policy_body">PRIVACY POLICY — MOBILADOR FF\n\nLast updated: December 2026\n\n1. DATA COLLECTED\nMOBILADOR FF does NOT collect, store or transmit any personal user data. The app works entirely offline, with no connection to external servers.\n\n2. PERMISSIONS\nThe app requests only the permissions strictly necessary to function:\n• Accessibility Service: to translate keyboard/mouse events into on-screen touches. Never enabled without the user\'s explicit consent.\n• Display over other apps: to show the session status indicator (HUD) over the game.\n• Bluetooth: to detect connected Bluetooth peripherals.\n\nPermissions NOT requested: Contacts, SMS, Camera, Microphone, Location.\n\n3. LOCAL DATA\nProfile settings, mappings and preferences are stored locally on the device, using Room Database and DataStore. This data never leaves the device.\n\n4. DIAGNOSTICS\nThe diagnostics report contains only technical device information (model, Android version, permissions). It includes no personal data and is only generated/exported manually by the user.\n\n5. THIRD PARTIES\nThe app does not use third-party analytics, advertising or tracking SDKs.\n\n6. CONTACT\nFor privacy questions, contact the email listed on the app\'s page in the distribution store.</string>
-    <string name="terms_of_use_body">TERMS OF USE — MOBILADOR FF\n\nLast updated: December 2026\n\n1. ACCEPTANCE\nBy using MOBILADOR FF, you agree to these terms.\n\n2. SERVICE DESCRIPTION\nMOBILADOR FF is a keyboard and mouse mapper for Android devices. It translates input from physical peripherals (keyboard and mouse connected via USB-OTG or Bluetooth) into on-screen touches, using Android\'s native accessibility service.\n\n3. PERMITTED USE\nThe app is an accessibility and convenience tool. Use is the user\'s sole responsibility. MOBILADOR FF:\n• Does NOT modify game or app files\n• Does NOT read memory from other processes\n• Does NOT inject code into other apps\n• Does NOT bypass anti-cheat systems\n• Does NOT automate actions (no aimbot, abusive macros or ESP)\n\n4. DISCLAIMER OF WARRANTIES\nThe software is provided "as is", without warranties of any kind. The developer does not guarantee compatibility with all games or devices.\n\n5. USER RISK\nUsing external peripherals in competitive games may violate some games\' terms of service. The developer is not responsible for penalties applied by third parties (including game bans). The user fully assumes this risk.\n\n6. LIMITATION OF LIABILITY\nUnder no circumstances will the developer be liable for direct, indirect, incidental or consequential damages arising from use of the app.\n\n7. CHANGES\nThese terms may be updated at any time. Continued use of the app after changes constitutes acceptance of the new terms.</string>
+    <string name="privacy_policy_body">PRIVACY POLICY — MobiX\n\nLast updated: December 2026\n\n1. DATA COLLECTED\nMobiX does NOT collect, store or transmit any personal user data. The app works entirely offline, with no connection to external servers.\n\n2. PERMISSIONS\nThe app requests only the permissions strictly necessary to function:\n• Accessibility Service: to translate keyboard/mouse events into on-screen touches. Never enabled without the user\'s explicit consent.\n• Display over other apps: to show the session status indicator (HUD) over the game.\n• Bluetooth: to detect connected Bluetooth peripherals.\n\nPermissions NOT requested: Contacts, SMS, Camera, Microphone, Location.\n\n3. LOCAL DATA\nProfile settings, mappings and preferences are stored locally on the device, using Room Database and DataStore. This data never leaves the device.\n\n4. DIAGNOSTICS\nThe diagnostics report contains only technical device information (model, Android version, permissions). It includes no personal data and is only generated/exported manually by the user.\n\n5. THIRD PARTIES\nThe app does not use third-party analytics, advertising or tracking SDKs.\n\n6. CONTACT\nFor privacy questions, contact the email listed on the app\'s page in the distribution store.</string>
+    <string name="terms_of_use_body">TERMS OF USE — MobiX\n\nLast updated: December 2026\n\n1. ACCEPTANCE\nBy using MobiX, you agree to these terms.\n\n2. SERVICE DESCRIPTION\nMobiX is a keyboard and mouse mapper for Android devices. It translates input from physical peripherals (keyboard and mouse connected via USB-OTG or Bluetooth) into on-screen touches, using Android\'s native accessibility service.\n\n3. PERMITTED USE\nThe app is an accessibility and convenience tool. Use is the user\'s sole responsibility. MobiX:\n• Does NOT modify game or app files\n• Does NOT read memory from other processes\n• Does NOT inject code into other apps\n• Does NOT bypass anti-cheat systems\n• Does NOT automate actions (no aimbot, abusive macros or ESP)\n\n4. DISCLAIMER OF WARRANTIES\nThe software is provided "as is", without warranties of any kind. The developer does not guarantee compatibility with all games or devices.\n\n5. USER RISK\nUsing external peripherals in competitive games may violate some games\' terms of service. The developer is not responsible for penalties applied by third parties (including game bans). The user fully assumes this risk.\n\n6. LIMITATION OF LIABILITY\nUnder no circumstances will the developer be liable for direct, indirect, incidental or consequential damages arising from use of the app.\n\n7. CHANGES\nThese terms may be updated at any time. Continued use of the app after changes constitutes acceptance of the new terms.</string>
 </resources>

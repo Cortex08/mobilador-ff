@@ -3,7 +3,7 @@
     <!-- Variante escura da janela nativa (barra de status/navegação), para
          acompanhar o MaterialTheme escuro do Compose quando o sistema (ou a
          preferência em Configurações) está em modo escuro. -->
-    <style name="Theme.MobiladorFF" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.MobiX" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@color/background_black</item>
         <item name="android:windowBackground">@color/background_black</item>
         <item name="android:windowLightStatusBar">false</item>
