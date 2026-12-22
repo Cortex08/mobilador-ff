@@ -1,6 +1,7 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.mobilador.ff.presentation.screens.editor
 
-import android.view.MotionEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -55,14 +56,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.pointerInteropFilter
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mobilador.ff.R
@@ -252,12 +253,12 @@ private fun formatInputSource(source: InputSource): String = when (source) {
     }
 }
 
-private fun mouseButtonFor(actionButton: Int): MouseButtonType? = when (actionButton) {
-    MotionEvent.BUTTON_PRIMARY -> MouseButtonType.LEFT
-    MotionEvent.BUTTON_SECONDARY -> MouseButtonType.RIGHT
-    MotionEvent.BUTTON_TERTIARY -> MouseButtonType.MIDDLE
-    MotionEvent.BUTTON_BACK -> MouseButtonType.BACK
-    MotionEvent.BUTTON_FORWARD -> MouseButtonType.FORWARD
+private fun mouseButtonFor(buttons: PointerButtons): MouseButtonType? = when {
+    buttons.isPrimaryPressed -> MouseButtonType.LEFT
+    buttons.isSecondaryPressed -> MouseButtonType.RIGHT
+    buttons.isTertiaryPressed -> MouseButtonType.MIDDLE
+    buttons.isBackPressed -> MouseButtonType.BACK
+    buttons.isForwardPressed -> MouseButtonType.FORWARD
     else -> null
 }
 
@@ -298,8 +299,7 @@ private fun BindChip(
 
 /**
  * Tela cheia e focável: captura a próxima tecla física do teclado (onKeyEvent)
- * ou clique de botão do mouse (pointerInteropFilter lê o MotionEvent cru, já
- * que Compose não expõe botão do mouse via API de ponteiro de alto nível).
+ * ou clique de botão do mouse (lê PointerButtons do evento de ponteiro cru).
  */
 @Composable
 private fun BindCaptureDialog(
@@ -324,11 +324,15 @@ private fun BindCaptureDialog(
                         false
                     }
                 }
-                .pointerInteropFilter { motionEvent ->
-                    if (motionEvent.action == MotionEvent.ACTION_BUTTON_PRESS) {
-                        mouseButtonFor(motionEvent.actionButton)?.let { onCapture(InputSource.Mouse(it)) }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Press) {
+                                mouseButtonFor(event.buttons)?.let { onCapture(InputSource.Mouse(it)) }
+                            }
+                        }
                     }
-                    true
                 }
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
