@@ -22,6 +22,8 @@ data class SettingsUiState(
     val autoConnectBt: Boolean = true,
     val overlayEnabled: Boolean = true,
     val overlayOpacity: Int = 80,
+    val mappingGuideEnabled: Boolean = false,
+    val fpsCounterEnabled: Boolean = false,
     val vibrateOnConnect: Boolean = true,
     val diagnosticsEnabled: Boolean = true,
     val accessibilityEnabled: Boolean = false,
@@ -47,6 +49,8 @@ class SettingsViewModel @Inject constructor(
                 autoConnectBt = prefs.autoConnectBt.first(),
                 overlayEnabled = prefs.overlayEnabled.first(),
                 overlayOpacity = prefs.overlayOpacity.first(),
+                mappingGuideEnabled = prefs.mappingGuideEnabled.first(),
+                fpsCounterEnabled = prefs.fpsCounterEnabled.first(),
                 vibrateOnConnect = prefs.vibrateOnConnect.first(),
                 diagnosticsEnabled = prefs.diagnosticsEnabled.first(),
                 accessibilityEnabled = PermissionsHelper.isAccessibilityServiceEnabled(context),
@@ -97,6 +101,22 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             prefs.setOverlayOpacity(value)
             _uiState.value = _uiState.value.copy(overlayOpacity = value)
+        }
+    }
+
+    fun toggleMappingGuideEnabled() {
+        viewModelScope.launch {
+            val newValue = !_uiState.value.mappingGuideEnabled
+            prefs.setMappingGuideEnabled(newValue)
+            _uiState.value = _uiState.value.copy(mappingGuideEnabled = newValue)
+        }
+    }
+
+    fun toggleFpsCounterEnabled() {
+        viewModelScope.launch {
+            val newValue = !_uiState.value.fpsCounterEnabled
+            prefs.setFpsCounterEnabled(newValue)
+            _uiState.value = _uiState.value.copy(fpsCounterEnabled = newValue)
         }
     }
 

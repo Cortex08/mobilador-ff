@@ -12,6 +12,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.navigation.compose.rememberNavController
 import com.mobilador.ff.data.datastore.AppPreferences
 import com.mobilador.ff.presentation.navigation.MobiladorNavGraph
+import com.mobilador.ff.presentation.navigation.Screen
 import com.mobilador.ff.presentation.theme.MobiladorTheme
 import com.mobilador.ff.presentation.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,6 +27,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Vindo do botão "Editar HUD" do painel rápido (em jogo): pula a
+        // splash/dashboard e abre direto em Configurações, na seção Overlay/HUD.
+        val openSettingsDirectly = intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true
         setContent {
             val themePreference by appPreferences.theme.collectAsState(initial = "SYSTEM")
             val languagePreference by appPreferences.language.collectAsState(initial = "pt-BR")
@@ -55,8 +59,16 @@ class MainActivity : AppCompatActivity() {
 
             MobiladorTheme(themeMode = ThemeMode.fromPreference(themePreference)) {
                 val navController = rememberNavController()
-                MobiladorNavGraph(navController = navController)
+                MobiladorNavGraph(
+                    navController = navController,
+                    startDestination = if (openSettingsDirectly) Screen.Settings.route else Screen.Splash.route,
+                )
             }
         }
+    }
+
+    companion object {
+        /** Extra booleano: true faz a Activity abrir direto em Configurações. */
+        const val EXTRA_OPEN_SETTINGS = "extra_open_settings"
     }
 }

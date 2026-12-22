@@ -13,7 +13,6 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import com.mobilador.ff.R
-import com.mobilador.ff.domain.model.SensitivityPreset
 import com.mobilador.ff.domain.model.SensitivitySettings
 import com.mobilador.ff.domain.model.SessionState
 import kotlin.math.abs
@@ -39,22 +38,13 @@ class QuickPanelOverlay(
     interface Callbacks {
         fun quickPanelSessionState(): SessionState
         fun quickPanelSensitivity(): SensitivitySettings
-        fun quickPanelHudEnabled(): Boolean
-        fun quickPanelHudOpacityPercent(): Int
         /** true quando a mira (mouse) está suspensa — mouse vira cursor de menu em vez de mover a câmera. */
         fun quickPanelAimSuspended(): Boolean
         fun onQuickPanelAimSuspendedChange(suspended: Boolean)
-        fun quickPanelMappingGuideEnabled(): Boolean
-        fun onQuickPanelMappingGuideEnabledChange(enabled: Boolean)
-        fun quickPanelFpsEnabled(): Boolean
-        fun onQuickPanelFpsEnabledChange(enabled: Boolean)
-        fun onQuickPanelPauseResume()
-        fun onQuickPanelStop()
-        fun onQuickPanelApplyPreset(preset: SensitivityPreset)
         fun onQuickPanelHorizontalChange(value: Float)
         fun onQuickPanelVerticalChange(value: Float)
-        fun onQuickPanelHudEnabledChange(enabled: Boolean)
-        fun onQuickPanelHudOpacityChange(percent: Int)
+        /** Abre a tela de Configurações → Overlay/HUD (mapeamento, FPS, HUD, opacidade). */
+        fun onQuickPanelEditHud()
         fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float)
     }
 
@@ -249,40 +239,9 @@ class QuickPanelOverlay(
             })
         })
 
-        // ---- Sessão ----
-        root.addView(spacer())
-        root.addView(row {
-            val state = callbacks.quickPanelSessionState()
-            val pauseResumeLabel = if (state == SessionState.PAUSED) {
-                context.getString(R.string.action_resume)
-            } else {
-                context.getString(R.string.action_pause)
-            }
-            addView(smallButton(pauseResumeLabel) { callbacks.onQuickPanelPauseResume(); refresh() }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(spacerHorizontal())
-            addView(smallButton(context.getString(R.string.action_stop)) { callbacks.onQuickPanelStop(); hidePanel() }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-        })
-
-        // ---- Sensibilidade ----
+        // ---- Sensibilidade (só os sliders — sem presets) ----
         root.addView(spacer())
         root.addView(label(context.getString(R.string.aim_section_title), bold = true))
-        root.addView(row {
-            addView(smallButton(context.getString(R.string.preset_low)) {
-                callbacks.onQuickPanelApplyPreset(SensitivityPreset.LOW); rebuildPanelContentIfVisible()
-            })
-            addView(spacerHorizontal())
-            addView(smallButton(context.getString(R.string.preset_medium)) {
-                callbacks.onQuickPanelApplyPreset(SensitivityPreset.MEDIUM); rebuildPanelContentIfVisible()
-            })
-            addView(spacerHorizontal())
-            addView(smallButton(context.getString(R.string.preset_high)) {
-                callbacks.onQuickPanelApplyPreset(SensitivityPreset.HIGH); rebuildPanelContentIfVisible()
-            })
-        })
 
         val sensitivity = callbacks.quickPanelSensitivity()
         root.addView(sliderRow(
@@ -306,39 +265,15 @@ class QuickPanelOverlay(
         })
 
         // ---- HUD ----
+        // Mapeamento, FPS, mostrar HUD e opacidade viraram uma única tela
+        // (Configurações → Overlay/HUD) em vez de switches soltos aqui.
         root.addView(spacer())
-        root.addView(row {
-            addView(label(context.getString(R.string.mapping_guide_title)).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(Switch(context).apply {
-                isChecked = callbacks.quickPanelMappingGuideEnabled()
-                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelMappingGuideEnabledChange(checked) }
-            })
+        root.addView(smallButton(context.getString(R.string.edit_hud_action)) {
+            callbacks.onQuickPanelEditHud()
+            hidePanel()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         })
-        root.addView(row {
-            addView(label(context.getString(R.string.fps_counter_title)).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(Switch(context).apply {
-                isChecked = callbacks.quickPanelFpsEnabled()
-                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelFpsEnabledChange(checked) }
-            })
-        })
-        root.addView(row {
-            addView(label(context.getString(R.string.show_hud_title)).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(Switch(context).apply {
-                isChecked = callbacks.quickPanelHudEnabled()
-                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelHudEnabledChange(checked) }
-            })
-        })
-        root.addView(sliderRow(
-            labelText = context.getString(R.string.overlay_opacity_label),
-            progressPercent = callbacks.quickPanelHudOpacityPercent(),
-            onChange = { percent -> callbacks.onQuickPanelHudOpacityChange(percent) },
-        ))
 
         return root
     }
@@ -376,10 +311,6 @@ class QuickPanelOverlay(
 
     private fun spacer(): View = View(context).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10))
-    }
-
-    private fun spacerHorizontal(): View = View(context).apply {
-        layoutParams = LinearLayout.LayoutParams(dp(8), 1)
     }
 
     private fun sliderRow(labelText: String, progressPercent: Int, onChange: (Int) -> Unit): LinearLayout =

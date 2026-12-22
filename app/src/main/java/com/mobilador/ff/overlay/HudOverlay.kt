@@ -68,8 +68,12 @@ class HudOverlay(private val context: Context) {
     var controls: List<ControlMapping> = emptyList()
         set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
-    /** Liga/desliga o guia visual de teclas sobre o jogo (independente do indicador de estado). */
-    var showMapping: Boolean = true
+    /**
+     * Liga/desliga o guia visual de teclas sobre o jogo. Desligado por padrão
+     * (Configurações → Editar HUD) para que a tela em jogo mostre só a bolha
+     * do painel rápido e, se o usuário ligar, o contador de FPS.
+     */
+    var showMapping: Boolean = false
         set(value) { if (field != value) { field = value; hudView?.invalidate() } }
 
     /** Liga/desliga o contador de FPS no canto superior direito (Seção 10.2). */
@@ -122,12 +126,6 @@ class HudOverlay(private val context: Context) {
 
     private inner class HudView(ctx: Context) : View(ctx) {
 
-        private val statePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 28f
-            setShadowLayer(4f, 0f, 0f, Color.BLACK)
-        }
         private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 3f
@@ -202,32 +200,9 @@ class HudOverlay(private val context: Context) {
                 drawMappingGuide(canvas, alpha)
             }
 
-            // Indicador de estado (canto superior esquerdo)
-            statePaint.color = when (state) {
-                SessionState.ACTIVE -> Color.argb(alpha, 0, 200, 0)
-                SessionState.PAUSED -> Color.argb(alpha, 255, 200, 0)
-                SessionState.ERROR -> Color.argb(alpha, 255, 50, 50)
-                SessionState.READY -> Color.argb(alpha, 0, 150, 255)
-                else -> Color.argb(alpha, 128, 128, 128)
-            }
-            canvas.drawCircle(INDICATOR_MARGIN + INDICATOR_RADIUS,
-                INDICATOR_MARGIN + INDICATOR_RADIUS, INDICATOR_RADIUS, statePaint)
-
-            // Texto de modo
-            textPaint.alpha = alpha
-            val modeText = if (mode == InputMode.AIM) "AIM" else "CURSOR"
-            canvas.drawText(modeText,
-                INDICATOR_MARGIN + INDICATOR_RADIUS * 2 + 12f,
-                INDICATOR_MARGIN + INDICATOR_RADIUS + textPaint.textSize / 3,
-                textPaint)
-
-            // Contagem de strokes ativos (diagnóstico)
-            if (activeStrokes > 0) {
-                canvas.drawText("⬤ $activeStrokes",
-                    INDICATOR_MARGIN + INDICATOR_RADIUS * 2 + 100f,
-                    INDICATOR_MARGIN + INDICATOR_RADIUS + textPaint.textSize / 3,
-                    textPaint)
-            }
+            // Por pedido do usuário, a tela em jogo não mostra mais indicador de
+            // estado, texto de modo (AIM/CURSOR) nem contagem de strokes — só a
+            // bolha do painel rápido (outro overlay) e, se ligado, o FPS abaixo.
 
             // Contador de FPS (canto superior direito)
             if (showFps && fpsCounterRunning) {
@@ -307,7 +282,6 @@ class HudOverlay(private val context: Context) {
 
     companion object {
         private const val INDICATOR_MARGIN = 24f
-        private const val INDICATOR_RADIUS = 12f
         private const val CURSOR_OUTER_RADIUS = 16f
         private const val CURSOR_CROSS_SIZE = 10f
         private const val MIN_BADGE_RADIUS = 26f

@@ -1,6 +1,7 @@
 package com.mobilador.ff.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
@@ -16,7 +17,6 @@ import com.mobilador.ff.domain.engine.SensitivityManager
 import com.mobilador.ff.domain.model.MappingProfile
 import com.mobilador.ff.domain.model.MouseButtonType
 import com.mobilador.ff.domain.model.ReferenceArea
-import com.mobilador.ff.domain.model.SensitivityPreset
 import com.mobilador.ff.domain.model.SensitivitySettings
 import com.mobilador.ff.domain.model.SessionState
 import com.mobilador.ff.domain.model.WheelDirection
@@ -28,6 +28,7 @@ import com.mobilador.ff.input.PointerCaptureWindow
 import com.mobilador.ff.integration.FreeFirePackages
 import com.mobilador.ff.overlay.HudOverlay
 import com.mobilador.ff.overlay.QuickPanelOverlay
+import com.mobilador.ff.presentation.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 /**
  * Serviço de acessibilidade (Seção 6/9): ponto central do Mobilador FF.
@@ -145,56 +145,45 @@ class MobiladorAccessibilityService : AccessibilityService() {
             quickPanel.setInitialPosition(initialX, initialY)
         }
         serviceScope.launch {
-            combine(appPreferences.overlayEnabled, appPreferences.overlayOpacity) { enabled, opacity ->
-                enabled to opacity
-            }.collect { (enabled, opacity) ->
-                hud.enabled = enabled
-                hud.opacity = opacity / 100f
+            combine(
+                appPreferences.overlayEnabled,
+                appPreferences.overlayOpacity,
+                appPreferences.mappingGuideEnabled,
+                appPreferences.fpsCounterEnabled,
+            ) { enabled, opacity, mappingGuide, fpsCounter ->
+                OverlayPrefsSnapshot(enabled, opacity, mappingGuide, fpsCounter)
+            }.collect { snapshot ->
+                hud.enabled = snapshot.enabled
+                hud.opacity = snapshot.opacity / 100f
+                hud.showMapping = snapshot.mappingGuide
+                hud.showFps = snapshot.fpsCounter
                 if (sessionActive) {
-                    if (enabled) hud.show() else hud.hide()
+                    if (snapshot.enabled) hud.show() else hud.hide()
                 }
                 quickPanel.refresh()
             }
         }
     }
 
+    /** Snapshot combinado das preferências de Overlay/HUD (Configurações → Editar HUD). */
+    private data class OverlayPrefsSnapshot(
+        val enabled: Boolean,
+        val opacity: Int,
+        val mappingGuide: Boolean,
+        val fpsCounter: Boolean,
+    )
+
     // ================================================================== Painel rápido (botão flutuante)
 
     private val quickPanelCallbacks = object : QuickPanelOverlay.Callbacks {
         override fun quickPanelSessionState(): SessionState = coordinator.machine.state
         override fun quickPanelSensitivity(): SensitivitySettings = engine.profile.sensitivity
-        override fun quickPanelHudEnabled(): Boolean = hud.enabled
-        override fun quickPanelHudOpacityPercent(): Int = (hud.opacity * 100).roundToInt()
         override fun quickPanelAimSuspended(): Boolean = engine.mode == InputMode.CURSOR
 
         override fun onQuickPanelAimSuspendedChange(suspended: Boolean) {
             val commands = engine.setMode(if (suspended) InputMode.CURSOR else InputMode.AIM)
             if (commands.isNotEmpty()) processCommands(commands)
             quickPanel.refresh()
-        }
-
-        override fun quickPanelMappingGuideEnabled(): Boolean = hud.showMapping
-
-        override fun onQuickPanelMappingGuideEnabledChange(enabled: Boolean) {
-            hud.showMapping = enabled
-            quickPanel.refresh()
-        }
-
-        override fun quickPanelFpsEnabled(): Boolean = hud.showFps
-
-        override fun onQuickPanelFpsEnabledChange(enabled: Boolean) {
-            hud.showFps = enabled
-            quickPanel.refresh()
-        }
-
-        override fun onQuickPanelPauseResume() {
-            if (coordinator.machine.state == SessionState.PAUSED) resumeSession() else pauseSession()
-        }
-
-        override fun onQuickPanelStop() = stopSession()
-
-        override fun onQuickPanelApplyPreset(preset: SensitivityPreset) {
-            applySensitivityChange { SensitivityManager.applyPreset(it, preset) }
         }
 
         override fun onQuickPanelHorizontalChange(value: Float) {
@@ -205,15 +194,12 @@ class MobiladorAccessibilityService : AccessibilityService() {
             applySensitivityChange { SensitivityManager.edit(it) { s -> s.copy(vertical = value) } }
         }
 
-        override fun onQuickPanelHudEnabledChange(enabled: Boolean) {
-            hud.enabled = enabled
-            if (enabled) { if (sessionActive) hud.show() } else hud.hide()
-            serviceScope.launch { appPreferences.setOverlayEnabled(enabled) }
-        }
-
-        override fun onQuickPanelHudOpacityChange(percent: Int) {
-            hud.opacity = percent / 100f
-            serviceScope.launch { appPreferences.setOverlayOpacity(percent) }
+        override fun onQuickPanelEditHud() {
+            val intent = Intent(this@MobiladorAccessibilityService, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
         }
 
         override fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float) {

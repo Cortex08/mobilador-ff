@@ -174,6 +174,16 @@ fun SettingsScreen(
                         checked = state.overlayEnabled,
                         onToggle = viewModel::toggleOverlayEnabled,
                     )
+                    SwitchRow(
+                        title = stringResource(R.string.mapping_guide_title),
+                        checked = state.mappingGuideEnabled,
+                        onToggle = viewModel::toggleMappingGuideEnabled,
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.fps_counter_title),
+                        checked = state.fpsCounterEnabled,
+                        onToggle = viewModel::toggleFpsCounterEnabled,
+                    )
                     if (state.overlayEnabled) {
                         Spacer(Modifier.height(4.dp))
                         Text(

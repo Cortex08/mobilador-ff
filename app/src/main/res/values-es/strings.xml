@@ -156,8 +156,9 @@
     <string name="aim_suspend_title">Suspender mira</string>
     <string name="mapping_guide_title">Mostrar mapeo</string>
     <string name="fps_counter_title">Mostrar FPS</string>
+    <string name="edit_hud_action">Editar HUD</string>
     <string name="bind_slot_cursor_toggle">Tecla</string>
-    <string name="show_hud_subtitle">Mostrar el indicador de estado sobre el juego</string>
+    <string name="show_hud_subtitle">Activa la capa de overlay sobre el juego</string>
     <string name="overlay_opacity_label">Opacidad del HUD</string>
     <string name="diagnostics_section_title">Diagnóstico</string>
     <string name="diagnostics_enabled_title">Recopilar diagnóstico local</string>

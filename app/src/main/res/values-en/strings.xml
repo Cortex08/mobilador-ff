@@ -156,8 +156,9 @@
     <string name="aim_suspend_title">Suspend aim</string>
     <string name="mapping_guide_title">Show key guide</string>
     <string name="fps_counter_title">Show FPS</string>
+    <string name="edit_hud_action">Edit HUD</string>
     <string name="bind_slot_cursor_toggle">Key</string>
-    <string name="show_hud_subtitle">Show the session indicator over the game</string>
+    <string name="show_hud_subtitle">Turns on the overlay layer over the game</string>
     <string name="overlay_opacity_label">HUD opacity</string>
     <string name="diagnostics_section_title">Diagnostics</string>
     <string name="diagnostics_enabled_title">Collect local diagnostics</string>

@@ -28,6 +28,8 @@ class AppPreferences(private val context: Context) {
         val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         val OVERLAY_OPACITY = intPreferencesKey("overlay_opacity")  // 0-100
         val OVERLAY_ENABLED = booleanPreferencesKey("overlay_enabled")
+        val MAPPING_GUIDE_ENABLED = booleanPreferencesKey("mapping_guide_enabled")
+        val FPS_COUNTER_ENABLED = booleanPreferencesKey("fps_counter_enabled")
         val DIAGNOSTICS_ENABLED = booleanPreferencesKey("diagnostics_enabled")
         val AUTO_CONNECT_USB = booleanPreferencesKey("auto_connect_usb")
         val AUTO_CONNECT_BT = booleanPreferencesKey("auto_connect_bt")
@@ -47,6 +49,10 @@ class AppPreferences(private val context: Context) {
     val activeProfileId: Flow<String?> = readNullable(Keys.ACTIVE_PROFILE_ID)
     val overlayOpacity: Flow<Int> = read(Keys.OVERLAY_OPACITY, 80)
     val overlayEnabled: Flow<Boolean> = read(Keys.OVERLAY_ENABLED, true)
+    // Desligados por padrão: na tela do jogo só devem aparecer a bolha do
+    // painel rápido e, se o usuário ligar explicitamente aqui, o contador de FPS.
+    val mappingGuideEnabled: Flow<Boolean> = read(Keys.MAPPING_GUIDE_ENABLED, false)
+    val fpsCounterEnabled: Flow<Boolean> = read(Keys.FPS_COUNTER_ENABLED, false)
     val diagnosticsEnabled: Flow<Boolean> = read(Keys.DIAGNOSTICS_ENABLED, true)
     val autoConnectUsb: Flow<Boolean> = read(Keys.AUTO_CONNECT_USB, true)
     val autoConnectBt: Flow<Boolean> = read(Keys.AUTO_CONNECT_BT, true)
@@ -67,6 +73,8 @@ class AppPreferences(private val context: Context) {
     }
     suspend fun setOverlayOpacity(value: Int) = write(Keys.OVERLAY_OPACITY, value.coerceIn(0, 100))
     suspend fun setOverlayEnabled(value: Boolean) = write(Keys.OVERLAY_ENABLED, value)
+    suspend fun setMappingGuideEnabled(value: Boolean) = write(Keys.MAPPING_GUIDE_ENABLED, value)
+    suspend fun setFpsCounterEnabled(value: Boolean) = write(Keys.FPS_COUNTER_ENABLED, value)
     suspend fun setDiagnosticsEnabled(value: Boolean) = write(Keys.DIAGNOSTICS_ENABLED, value)
     suspend fun setAutoConnectUsb(value: Boolean) = write(Keys.AUTO_CONNECT_USB, value)
     suspend fun setAutoConnectBt(value: Boolean) = write(Keys.AUTO_CONNECT_BT, value)
