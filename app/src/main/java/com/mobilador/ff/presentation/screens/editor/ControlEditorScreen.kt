@@ -37,6 +37,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +81,7 @@ import com.mobilador.ff.domain.model.InputSource
 import com.mobilador.ff.domain.model.MouseButtonType
 import com.mobilador.ff.domain.model.NormalizedPoint
 import com.mobilador.ff.domain.model.WheelDirection
+import com.mobilador.ff.domain.profile.IssueCode
 import com.mobilador.ff.presentation.components.MobiladorTopBar
 
 @Composable
@@ -88,6 +93,21 @@ fun ControlEditorScreen(
     val state by viewModel.uiState.collectAsState()
     val profile = state.profile
 
+    // --- "Desfazer" depois de remover um controle (ver confirmRemove/undoRemoval no ViewModel) ---
+    val snackbarHostState = remember { SnackbarHostState() }
+    val undoMessage = stringResource(R.string.control_removed_message)
+    val undoActionLabel = stringResource(R.string.action_undo)
+    LaunchedEffect(state.pendingRemoval) {
+        if (state.pendingRemoval != null) {
+            val result = snackbarHostState.showSnackbar(
+                message = undoMessage,
+                actionLabel = undoActionLabel,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoRemoval() else viewModel.dismissUndo()
+        }
+    }
+
     Scaffold(
         topBar = {
             MobiladorTopBar(
@@ -95,7 +115,7 @@ fun ControlEditorScreen(
                 onBack = onBack,
                 actions = {
                     if (state.selectedControlIndex >= 0) {
-                        IconButton(onClick = { viewModel.removeControl(state.selectedControlIndex) }) {
+                        IconButton(onClick = viewModel::requestRemoveSelected) {
                             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_remove_control))
                         }
                     }
@@ -107,6 +127,7 @@ fun ControlEditorScreen(
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_control))
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -145,6 +166,14 @@ fun ControlEditorScreen(
                         onClick = { viewModel.startBinding(BindSlot.CURSOR_TOGGLE) },
                         onClear = { viewModel.clearBinding(BindSlot.CURSOR_TOGGLE) },
                     )
+                    if (state.profileIssues.any { it.code == IssueCode.TOGGLE_CONFLICT }) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.warning_toggle_conflict),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -191,6 +220,14 @@ fun ControlEditorScreen(
                                 }
                             }
                         }
+                        if (state.profileIssues.any { it.code == IssueCode.DUPLICATE_BINDING && it.controlId == control.id }) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.warning_duplicate_binding),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
 
@@ -211,6 +248,24 @@ fun ControlEditorScreen(
 
             Spacer(Modifier.height(80.dp))
         }
+    }
+
+    // --- Confirmação antes de remover um controle ---
+    if (state.confirmRemoveIndex in (profile?.controls?.indices ?: IntRange.EMPTY)) {
+        val target = profile!!.controls[state.confirmRemoveIndex]
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRemoveConfirm,
+            title = { Text(stringResource(R.string.dialog_remove_control_title)) },
+            text = { Text(stringResource(R.string.dialog_remove_control_message, target.label)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmRemove) {
+                    Text(stringResource(R.string.action_remove_control))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissRemoveConfirm) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     // --- Diálogo para adicionar controle ---

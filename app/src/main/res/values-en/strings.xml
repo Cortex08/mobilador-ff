@@ -79,6 +79,12 @@
     <string name="editor_default_title">Editor</string>
     <string name="action_remove_control">Remove control</string>
     <string name="action_add_control">Add control</string>
+    <string name="action_undo">Undo</string>
+    <string name="control_removed_message">Control removed</string>
+    <string name="dialog_remove_control_title">Remove control?</string>
+    <string name="dialog_remove_control_message">Remove \"%1$s\"? You can undo it right after.</string>
+    <string name="warning_toggle_conflict">This key is also bound to another control.</string>
+    <string name="warning_duplicate_binding">One of this control\'s keys is already used elsewhere.</string>
     <string name="control_label_line">Control: %1$s</string>
     <string name="control_type_position_line">Type: %1$s · Position: (%2$.2f, %3$.2f)</string>
     <string name="control_key_line">Key: %1$s</string>

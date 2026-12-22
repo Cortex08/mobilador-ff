@@ -79,6 +79,12 @@
     <string name="editor_default_title">Editor</string>
     <string name="action_remove_control">Eliminar control</string>
     <string name="action_add_control">Agregar control</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="control_removed_message">Control eliminado</string>
+    <string name="dialog_remove_control_title">¿Eliminar control?</string>
+    <string name="dialog_remove_control_message">¿Eliminar \"%1$s\"? Puedes deshacerlo justo después.</string>
+    <string name="warning_toggle_conflict">Esta tecla también está vinculada a otro control.</string>
+    <string name="warning_duplicate_binding">Una tecla de este control ya está en uso en otro lugar.</string>
     <string name="control_label_line">Control: %1$s</string>
     <string name="control_type_position_line">Tipo: %1$s · Posición: (%2$.2f, %3$.2f)</string>
     <string name="control_key_line">Tecla: %1$s</string>

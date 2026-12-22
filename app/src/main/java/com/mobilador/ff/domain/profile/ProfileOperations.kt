@@ -100,6 +100,14 @@ object ProfileOperations {
     fun removeControl(profile: MappingProfile, controlId: String, now: Long): MappingProfile =
         profile.copy(controls = profile.controls.filterNot { it.id == controlId }, updatedAt = now)
 
+    /** Desfaz uma remoção: reinsere [control] na posição [index] (ver "Desfazer" no editor). */
+    fun restoreControl(profile: MappingProfile, control: ControlMapping, index: Int, now: Long): MappingProfile {
+        if (profile.controls.any { it.id == control.id }) return profile // já está lá, nada a fazer
+        val insertAt = index.coerceIn(0, profile.controls.size)
+        val controls = profile.controls.toMutableList().apply { add(insertAt, control) }
+        return profile.copy(controls = controls, updatedAt = now)
+    }
+
     fun moveControl(profile: MappingProfile, controlId: String, to: NormalizedPoint, now: Long): MappingProfile =
         profile.copy(controls = profile.controls.map { if (it.id == controlId) it.copy(position = to) else it }, updatedAt = now)
 

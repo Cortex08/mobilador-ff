@@ -9,6 +9,8 @@ import com.mobilador.ff.domain.model.InputSource
 import com.mobilador.ff.domain.model.MappingProfile
 import com.mobilador.ff.domain.model.NormalizedPoint
 import com.mobilador.ff.domain.profile.ProfileOperations
+import com.mobilador.ff.domain.profile.ProfileValidator
+import com.mobilador.ff.domain.profile.ValidationIssue
 import com.mobilador.ff.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,12 +26,22 @@ import javax.inject.Inject
  */
 enum class BindSlot { PRIMARY, MODIFIER, UP, DOWN, LEFT, RIGHT, CURSOR_TOGGLE }
 
+/** Controle removido recentemente, guardado só para o "Desfazer" (ver removeControl/undoRemoval). */
+data class PendingRemoval(val control: ControlMapping, val index: Int)
+
 data class EditorUiState(
     val profile: MappingProfile? = null,
     val selectedControlIndex: Int = -1,
     val showAddDialog: Boolean = false,
     val gridDivisions: Int = 20,
     val bindingSlot: BindSlot? = null,
+    /** Problemas do perfil atual (ProfileValidator), recalculado a cada mudança — usado para
+     *  avisar na hora (ex.: mesma tecla vinculada em dois controles), não só na importação. */
+    val profileIssues: List<ValidationIssue> = emptyList(),
+    /** Índice do controle selecionado aguardando confirmação de remoção. */
+    val confirmRemoveIndex: Int = -1,
+    /** Último controle removido: enquanto não-nulo, a tela mostra "Desfazer". */
+    val pendingRemoval: PendingRemoval? = null,
 )
 
 @HiltViewModel
@@ -46,7 +58,7 @@ class ControlEditorViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             profileRepository.getById(profileId)?.let { profile ->
-                _uiState.value = _uiState.value.copy(profile = profile)
+                _uiState.value = _uiState.value.copy(profile = profile, profileIssues = ProfileValidator.validate(profile))
             }
         }
     }
@@ -77,6 +89,7 @@ class ControlEditorViewModel @Inject constructor(
                 profile = updated,
                 showAddDialog = false,
                 selectedControlIndex = updated.controls.size - 1,
+                profileIssues = ProfileValidator.validate(updated),
             )
         }
     }
@@ -94,23 +107,68 @@ class ControlEditorViewModel @Inject constructor(
                 now = System.currentTimeMillis(),
             )
             profileRepository.save(updated)
-            _uiState.value = _uiState.value.copy(profile = updated)
+            _uiState.value = _uiState.value.copy(profile = updated, profileIssues = ProfileValidator.validate(updated))
         }
     }
 
-    fun removeControl(index: Int) {
+    /** Pede confirmação antes de remover (ver confirmRemove/dismissRemoveConfirm). */
+    fun requestRemoveSelected() {
+        val index = _uiState.value.selectedControlIndex
+        if (index < 0) return
+        _uiState.value = _uiState.value.copy(confirmRemoveIndex = index)
+    }
+
+    fun dismissRemoveConfirm() {
+        _uiState.value = _uiState.value.copy(confirmRemoveIndex = -1)
+    }
+
+    /** Remove de fato, depois da confirmação do diálogo, guardando o controle para "Desfazer". */
+    fun confirmRemove() {
         val profile = _uiState.value.profile ?: return
-        if (index !in profile.controls.indices) return
+        val index = _uiState.value.confirmRemoveIndex
+        if (index !in profile.controls.indices) {
+            _uiState.value = _uiState.value.copy(confirmRemoveIndex = -1)
+            return
+        }
+        val removed = profile.controls[index]
         viewModelScope.launch {
             val updated = ProfileOperations.removeControl(
                 profile = profile,
-                controlId = profile.controls[index].id,
+                controlId = removed.id,
                 now = System.currentTimeMillis(),
             )
             profileRepository.save(updated)
             _uiState.value = _uiState.value.copy(
                 profile = updated,
                 selectedControlIndex = -1,
+                confirmRemoveIndex = -1,
+                pendingRemoval = PendingRemoval(removed, index),
+                profileIssues = ProfileValidator.validate(updated),
+            )
+        }
+    }
+
+    /** Desiste do "Desfazer" (timeout na tela, ou outra ação começou). */
+    fun dismissUndo() {
+        _uiState.value = _uiState.value.copy(pendingRemoval = null)
+    }
+
+    fun undoRemoval() {
+        val profile = _uiState.value.profile ?: return
+        val pending = _uiState.value.pendingRemoval ?: return
+        viewModelScope.launch {
+            val updated = ProfileOperations.restoreControl(
+                profile = profile,
+                control = pending.control,
+                index = pending.index,
+                now = System.currentTimeMillis(),
+            )
+            profileRepository.save(updated)
+            _uiState.value = _uiState.value.copy(
+                profile = updated,
+                pendingRemoval = null,
+                selectedControlIndex = updated.controls.indexOfFirst { it.id == pending.control.id },
+                profileIssues = ProfileValidator.validate(updated),
             )
         }
     }
@@ -150,7 +208,7 @@ class ControlEditorViewModel @Inject constructor(
             viewModelScope.launch {
                 val updated = ProfileOperations.updateCursorToggleKey(profile, source, System.currentTimeMillis())
                 profileRepository.save(updated)
-                _uiState.value = _uiState.value.copy(profile = updated)
+                _uiState.value = _uiState.value.copy(profile = updated, profileIssues = ProfileValidator.validate(updated))
             }
             return
         }
@@ -170,7 +228,7 @@ class ControlEditorViewModel @Inject constructor(
         viewModelScope.launch {
             val updated = ProfileOperations.updateControl(profile, updatedControl, System.currentTimeMillis())
             profileRepository.save(updated)
-            _uiState.value = _uiState.value.copy(profile = updated)
+            _uiState.value = _uiState.value.copy(profile = updated, profileIssues = ProfileValidator.validate(updated))
         }
     }
 }
