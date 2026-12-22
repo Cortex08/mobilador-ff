@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -31,6 +32,11 @@ class AppPreferences(private val context: Context) {
         val AUTO_CONNECT_USB = booleanPreferencesKey("auto_connect_usb")
         val AUTO_CONNECT_BT = booleanPreferencesKey("auto_connect_bt")
         val VIBRATE_ON_CONNECT = booleanPreferencesKey("vibrate_on_connect")
+        // Posição salva do botão flutuante (bolha) do painel rápido em jogo,
+        // como fração da largura/altura da tela (0f..1f) — assim funciona em
+        // qualquer aparelho/rotação, sem depender de pixels absolutos.
+        val QUICK_PANEL_X = floatPreferencesKey("quick_panel_x")
+        val QUICK_PANEL_Y = floatPreferencesKey("quick_panel_y")
     }
 
     // ---- Leitura reativa ----
@@ -45,6 +51,8 @@ class AppPreferences(private val context: Context) {
     val autoConnectUsb: Flow<Boolean> = read(Keys.AUTO_CONNECT_USB, true)
     val autoConnectBt: Flow<Boolean> = read(Keys.AUTO_CONNECT_BT, true)
     val vibrateOnConnect: Flow<Boolean> = read(Keys.VIBRATE_ON_CONNECT, true)
+    val quickPanelX: Flow<Float> = read(Keys.QUICK_PANEL_X, 0.92f)
+    val quickPanelY: Flow<Float> = read(Keys.QUICK_PANEL_Y, 0.15f)
 
     // ---- Escrita ----
 
@@ -63,6 +71,12 @@ class AppPreferences(private val context: Context) {
     suspend fun setAutoConnectUsb(value: Boolean) = write(Keys.AUTO_CONNECT_USB, value)
     suspend fun setAutoConnectBt(value: Boolean) = write(Keys.AUTO_CONNECT_BT, value)
     suspend fun setVibrateOnConnect(value: Boolean) = write(Keys.VIBRATE_ON_CONNECT, value)
+    suspend fun setQuickPanelPosition(xFraction: Float, yFraction: Float) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.QUICK_PANEL_X] = xFraction.coerceIn(0f, 1f)
+            prefs[Keys.QUICK_PANEL_Y] = yFraction.coerceIn(0f, 1f)
+        }
+    }
 
     // ---- Helpers ----
 

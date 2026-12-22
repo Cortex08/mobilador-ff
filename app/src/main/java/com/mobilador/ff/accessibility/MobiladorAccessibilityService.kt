@@ -12,24 +12,32 @@ import com.mobilador.ff.domain.engine.ScreenGeometry
 import com.mobilador.ff.domain.engine.SessionCoordinator
 import com.mobilador.ff.domain.engine.SessionStateMachine
 import com.mobilador.ff.domain.engine.StrokeTracker
+import com.mobilador.ff.domain.engine.SensitivityManager
 import com.mobilador.ff.domain.model.MappingProfile
 import com.mobilador.ff.domain.model.MouseButtonType
 import com.mobilador.ff.domain.model.ReferenceArea
+import com.mobilador.ff.domain.model.SensitivityPreset
+import com.mobilador.ff.domain.model.SensitivitySettings
 import com.mobilador.ff.domain.model.SessionState
 import com.mobilador.ff.domain.model.WheelDirection
 import com.mobilador.ff.domain.profile.DefaultProfiles
 import com.mobilador.ff.domain.repository.DeviceRepository
 import com.mobilador.ff.domain.repository.ProfileRepository
+import com.mobilador.ff.data.datastore.AppPreferences
 import com.mobilador.ff.input.PointerCaptureWindow
 import com.mobilador.ff.integration.FreeFirePackages
 import com.mobilador.ff.overlay.HudOverlay
+import com.mobilador.ff.overlay.QuickPanelOverlay
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Serviço de acessibilidade (Seção 6/9): ponto central do Mobilador FF.
@@ -54,6 +62,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
 
     @Inject lateinit var profileRepository: ProfileRepository
     @Inject lateinit var deviceRepository: DeviceRepository
+    @Inject lateinit var appPreferences: AppPreferences
 
     // ---- Componentes ----
     private lateinit var engine: MappingEngine
@@ -62,6 +71,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
     private lateinit var coordinator: SessionCoordinator
     private lateinit var pointerWindow: PointerCaptureWindow
     private lateinit var hud: HudOverlay
+    private lateinit var quickPanel: QuickPanelOverlay
 
     private var geometry: ScreenGeometry? = null
     private var referenceArea: ReferenceArea = ReferenceArea.FULL_SCREEN
@@ -108,6 +118,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         }
 
         hud = HudOverlay(this)
+        quickPanel = QuickPanelOverlay(this, quickPanelCallbacks)
 
         updateScreenGeometry()
         coordinator.onServiceAvailability(true)
@@ -116,6 +127,86 @@ class MobiladorAccessibilityService : AccessibilityService() {
 
         observeActiveProfile()
         observeConnectedDevices()
+        observeOverlayPreferences()
+    }
+
+    /**
+     * Mantém a HUD (visual, não-touchable) e a posição inicial da bolha do
+     * painel rápido em sincronia com as preferências salvas (Configurações →
+     * Overlay/HUD, ou arrastar a bolha em jogo — ambos escrevem no mesmo
+     * lugar). Corrige também um ponto em aberto: antes, as preferências de
+     * HUD existiam na tela de Configurações mas nunca eram de fato aplicadas
+     * à [HudOverlay] em tempo real.
+     */
+    private fun observeOverlayPreferences() {
+        serviceScope.launch {
+            val initialX = appPreferences.quickPanelX.first()
+            val initialY = appPreferences.quickPanelY.first()
+            quickPanel.setInitialPosition(initialX, initialY)
+        }
+        serviceScope.launch {
+            combine(appPreferences.overlayEnabled, appPreferences.overlayOpacity) { enabled, opacity ->
+                enabled to opacity
+            }.collect { (enabled, opacity) ->
+                hud.enabled = enabled
+                hud.opacity = opacity / 100f
+                if (sessionActive) {
+                    if (enabled) hud.show() else hud.hide()
+                }
+                quickPanel.refresh()
+            }
+        }
+    }
+
+    // ================================================================== Painel rápido (botão flutuante)
+
+    private val quickPanelCallbacks = object : QuickPanelOverlay.Callbacks {
+        override fun quickPanelSessionState(): SessionState = coordinator.machine.state
+        override fun quickPanelSensitivity(): SensitivitySettings = engine.profile.sensitivity
+        override fun quickPanelHudEnabled(): Boolean = hud.enabled
+        override fun quickPanelHudOpacityPercent(): Int = (hud.opacity * 100).roundToInt()
+
+        override fun onQuickPanelPauseResume() {
+            if (coordinator.machine.state == SessionState.PAUSED) resumeSession() else pauseSession()
+        }
+
+        override fun onQuickPanelStop() = stopSession()
+
+        override fun onQuickPanelApplyPreset(preset: SensitivityPreset) {
+            applySensitivityChange { SensitivityManager.applyPreset(it, preset) }
+        }
+
+        override fun onQuickPanelHorizontalChange(value: Float) {
+            applySensitivityChange { SensitivityManager.edit(it) { s -> s.copy(horizontal = value) } }
+        }
+
+        override fun onQuickPanelVerticalChange(value: Float) {
+            applySensitivityChange { SensitivityManager.edit(it) { s -> s.copy(vertical = value) } }
+        }
+
+        override fun onQuickPanelHudEnabledChange(enabled: Boolean) {
+            hud.enabled = enabled
+            if (enabled) { if (sessionActive) hud.show() } else hud.hide()
+            serviceScope.launch { appPreferences.setOverlayEnabled(enabled) }
+        }
+
+        override fun onQuickPanelHudOpacityChange(percent: Int) {
+            hud.opacity = percent / 100f
+            serviceScope.launch { appPreferences.setOverlayOpacity(percent) }
+        }
+
+        override fun onQuickPanelPositionChanged(xFraction: Float, yFraction: Float) {
+            serviceScope.launch { appPreferences.setQuickPanelPosition(xFraction, yFraction) }
+        }
+    }
+
+    /** Aplica uma mudança de sensibilidade de imediato (painel rápido) e persiste no perfil ativo. */
+    private fun applySensitivityChange(change: (SensitivitySettings) -> SensitivitySettings) {
+        val profileId = engine.profile.id
+        val newSettings = change(engine.profile.sensitivity)
+        updateProfile(engine.profile.copy(sensitivity = newSettings))
+        quickPanel.refresh()
+        serviceScope.launch { profileRepository.saveSensitivity(profileId, newSettings) }
     }
 
     private fun observeActiveProfile() {
@@ -144,6 +235,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         stopSession()
         pointerWindow.hide()
         hud.hide()
+        quickPanel.hide()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -270,6 +362,8 @@ class MobiladorAccessibilityService : AccessibilityService() {
         pointerWindow.show(useAccessibilityOverlay = true)
         hud.show()
         hud.state = SessionState.ACTIVE
+        quickPanel.show()
+        quickPanel.refresh()
         coordinator.start()
     }
 
@@ -283,6 +377,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         hud.state = SessionState.PAUSED
         coordinator.pause()
         sessionActive = false
+        quickPanel.refresh()
     }
 
     fun resumeSession() {
@@ -291,6 +386,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         pointerWindow.requestCapture()
         hud.state = SessionState.ACTIVE
         coordinator.resume()
+        quickPanel.refresh()
     }
 
     fun stopSession() {
@@ -306,6 +402,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
         dispatcher.cancelPending()
         pointerWindow.hide()
         hud.hide()
+        quickPanel.hide()
         sessionActive = false
         autoActivatedByGame = false
         coordinator.stop()

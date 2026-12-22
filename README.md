@@ -32,6 +32,10 @@ O app é um único APK (o antigo app `:demo` separado foi incorporado como a tel
 
 O Dashboard também tem um botão "Abrir Free Fire" (`com.dts.freefireth`/`com.dts.freefiremax`, com fallback para a Play Store caso nenhum esteja instalado). Além disso, o `MobiladorAccessibilityService` detecta sozinho quando o Free Fire passa a ocupar a tela em primeiro plano (via eventos `TYPE_WINDOW_STATE_CHANGED`) e ativa a sessão automaticamente quando as condições de prontidão já estão satisfeitas — sem exigir o toque manual em "Iniciar sessão" — e pausa a sessão automaticamente ao sair do jogo, se foi ela quem a iniciou.
 
+### Botão flutuante em jogo (painel rápido)
+
+Enquanto a sessão está ativa/pausada, uma bolha arrastável (`QuickPanelOverlay`) fica por cima do jogo — só ela é tocável, o resto da tela continua livre para os toques do jogo. Tocar nela abre um painel pequeno com: pausar/retomar/parar a sessão, presets e sliders de sensibilidade (mira horizontal/vertical, aplicados ao perfil ativo em tempo real) e os controles de HUD (mostrar/ocultar, opacidade). A posição da bolha é lembrada (`AppPreferences.quickPanelX/Y`, como fração da tela) entre sessões. Essa mudança também corrigiu um ponto que estava em aberto: as preferências de HUD da tela de Configurações existiam mas não eram de fato aplicadas à `HudOverlay` — agora `MobiladorAccessibilityService` observa essas preferências e aplica em tempo real.
+
 ## Build
 
 ```bash
