@@ -36,7 +36,11 @@ class MappingEngine(
 ) {
     var profile: MappingProfile = profile
         private set
-    var mode: InputMode = InputMode.AIM
+    // Começa suspensa (CURSOR): a sessão abre com o mouse virando cursor de
+    // menu, e quem quiser mirar precisa desligar "Suspender mira" em
+    // Configurações → Editar HUD. startSession() também força isto a cada
+    // nova sessão (ver MobiladorAccessibilityService).
+    var mode: InputMode = InputMode.CURSOR
         private set
     var cursor: NormalizedPoint = NormalizedPoint.CENTER
         private set

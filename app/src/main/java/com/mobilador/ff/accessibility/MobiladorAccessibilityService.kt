@@ -178,13 +178,6 @@ class MobiladorAccessibilityService : AccessibilityService() {
     private val quickPanelCallbacks = object : QuickPanelOverlay.Callbacks {
         override fun quickPanelSessionState(): SessionState = coordinator.machine.state
         override fun quickPanelSensitivity(): SensitivitySettings = engine.profile.sensitivity
-        override fun quickPanelAimSuspended(): Boolean = engine.mode == InputMode.CURSOR
-
-        override fun onQuickPanelAimSuspendedChange(suspended: Boolean) {
-            val commands = engine.setMode(if (suspended) InputMode.CURSOR else InputMode.AIM)
-            if (commands.isNotEmpty()) processCommands(commands)
-            quickPanel.refresh()
-        }
 
         override fun onQuickPanelHorizontalChange(value: Float) {
             applySensitivityChange { SensitivityManager.edit(it) { s -> s.copy(horizontal = value) } }
@@ -376,7 +369,20 @@ class MobiladorAccessibilityService : AccessibilityService() {
         hud.state = SessionState.ACTIVE
         quickPanel.show()
         quickPanel.refresh()
+        // Toda sessão nova começa com a mira suspensa (modo CURSOR); o usuário
+        // liga a mira desligando "Suspender mira" em Configurações → Editar HUD.
+        val modeCommands = engine.setMode(InputMode.CURSOR)
+        if (modeCommands.isNotEmpty()) processCommands(modeCommands)
         coordinator.start()
+    }
+
+    /** true quando a mira está suspensa (modo CURSOR). Lido/alterado por Configurações → Editar HUD. */
+    val aimSuspended: Boolean get() = engine.mode == InputMode.CURSOR
+
+    /** Chamado pela tela de Configurações (Editar HUD) para ligar/desligar a mira. */
+    fun setAimSuspended(suspended: Boolean) {
+        val commands = engine.setMode(if (suspended) InputMode.CURSOR else InputMode.AIM)
+        if (commands.isNotEmpty()) processCommands(commands)
     }
 
     fun pauseSession() {

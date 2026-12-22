@@ -10,7 +10,6 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import android.widget.Switch
 import android.widget.TextView
 import com.mobilador.ff.R
 import com.mobilador.ff.domain.model.SensitivitySettings
@@ -38,9 +37,6 @@ class QuickPanelOverlay(
     interface Callbacks {
         fun quickPanelSessionState(): SessionState
         fun quickPanelSensitivity(): SensitivitySettings
-        /** true quando a mira (mouse) está suspensa — mouse vira cursor de menu em vez de mover a câmera. */
-        fun quickPanelAimSuspended(): Boolean
-        fun onQuickPanelAimSuspendedChange(suspended: Boolean)
         fun onQuickPanelHorizontalChange(value: Float)
         fun onQuickPanelVerticalChange(value: Float)
         /** Abre a tela de Configurações → Overlay/HUD (mapeamento, FPS, HUD, opacidade). */
@@ -254,19 +250,9 @@ class QuickPanelOverlay(
             progressPercent = percentFromSensitivity(sensitivity.vertical),
             onChange = { percent -> callbacks.onQuickPanelVerticalChange(sensitivityFromPercent(percent)) },
         ))
-        root.addView(row {
-            addView(label(context.getString(R.string.aim_suspend_title)).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(Switch(context).apply {
-                isChecked = callbacks.quickPanelAimSuspended()
-                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelAimSuspendedChange(checked) }
-            })
-        })
-
         // ---- HUD ----
-        // Mapeamento, FPS, mostrar HUD e opacidade viraram uma única tela
-        // (Configurações → Overlay/HUD) em vez de switches soltos aqui.
+        // Mapeamento, FPS, mostrar HUD, opacidade e "Suspender mira" viraram
+        // uma única tela (Configurações → Overlay/HUD) em vez de switches soltos aqui.
         root.addView(spacer())
         root.addView(smallButton(context.getString(R.string.edit_hud_action)) {
             callbacks.onQuickPanelEditHud()

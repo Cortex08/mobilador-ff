@@ -169,6 +169,12 @@ fun SettingsScreen(
                     Text(stringResource(R.string.overlay_section_title), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     SwitchRow(
+                        title = stringResource(R.string.aim_suspend_title),
+                        subtitle = stringResource(R.string.aim_suspend_subtitle),
+                        checked = state.aimSuspended,
+                        onToggle = viewModel::toggleAimSuspended,
+                    )
+                    SwitchRow(
                         title = stringResource(R.string.show_hud_title),
                         subtitle = stringResource(R.string.show_hud_subtitle),
                         checked = state.overlayEnabled,

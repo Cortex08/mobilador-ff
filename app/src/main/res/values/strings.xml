@@ -154,6 +154,7 @@
     <string name="overlay_section_title">Sobreposição (HUD)</string>
     <string name="show_hud_title">Exibir HUD</string>
     <string name="aim_suspend_title">Suspender mira</string>
+    <string name="aim_suspend_subtitle">Cada sessão começa com isto ligado (mira desligada); desligue aqui para mirar</string>
     <string name="mapping_guide_title">Mostrar mapeamento</string>
     <string name="fps_counter_title">Mostrar FPS</string>
     <string name="edit_hud_action">Editar HUD</string>

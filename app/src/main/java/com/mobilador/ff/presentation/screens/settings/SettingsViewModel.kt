@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mobilador.ff.BuildConfig
+import com.mobilador.ff.accessibility.MobiladorAccessibilityService
 import com.mobilador.ff.data.datastore.AppPreferences
 import com.mobilador.ff.permissions.PermissionsHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +25,7 @@ data class SettingsUiState(
     val overlayOpacity: Int = 80,
     val mappingGuideEnabled: Boolean = false,
     val fpsCounterEnabled: Boolean = false,
+    val aimSuspended: Boolean = false,
     val vibrateOnConnect: Boolean = true,
     val diagnosticsEnabled: Boolean = true,
     val accessibilityEnabled: Boolean = false,
@@ -51,6 +53,7 @@ class SettingsViewModel @Inject constructor(
                 overlayOpacity = prefs.overlayOpacity.first(),
                 mappingGuideEnabled = prefs.mappingGuideEnabled.first(),
                 fpsCounterEnabled = prefs.fpsCounterEnabled.first(),
+                aimSuspended = MobiladorAccessibilityService.instance?.aimSuspended ?: false,
                 vibrateOnConnect = prefs.vibrateOnConnect.first(),
                 diagnosticsEnabled = prefs.diagnosticsEnabled.first(),
                 accessibilityEnabled = PermissionsHelper.isAccessibilityServiceEnabled(context),
@@ -120,6 +123,17 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * "Suspender mira": ao contrário das outras opções de Overlay/HUD, não é
+     * uma preferência persistida — é o modo atual (AIM/CURSOR) do serviço de
+     * acessibilidade em execução, igual ao que o painel rápido já fazia.
+     */
+    fun toggleAimSuspended() {
+        val newValue = !_uiState.value.aimSuspended
+        MobiladorAccessibilityService.instance?.setAimSuspended(newValue)
+        _uiState.value = _uiState.value.copy(aimSuspended = newValue)
+    }
+
     fun toggleVibrateOnConnect() {
         viewModelScope.launch {
             val newValue = !_uiState.value.vibrateOnConnect
@@ -148,6 +162,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             accessibilityEnabled = PermissionsHelper.isAccessibilityServiceEnabled(context),
             overlayPermissionGranted = PermissionsHelper.canDrawOverlays(context),
+            aimSuspended = MobiladorAccessibilityService.instance?.aimSuspended ?: _uiState.value.aimSuspended,
         )
     }
 }
