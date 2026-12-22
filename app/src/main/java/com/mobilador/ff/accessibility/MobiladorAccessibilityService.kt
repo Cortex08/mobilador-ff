@@ -173,6 +173,13 @@ class MobiladorAccessibilityService : AccessibilityService() {
             quickPanel.refresh()
         }
 
+        override fun quickPanelMappingGuideEnabled(): Boolean = hud.showMapping
+
+        override fun onQuickPanelMappingGuideEnabledChange(enabled: Boolean) {
+            hud.showMapping = enabled
+            quickPanel.refresh()
+        }
+
         override fun onQuickPanelPauseResume() {
             if (coordinator.machine.state == SessionState.PAUSED) resumeSession() else pauseSession()
         }
@@ -418,6 +425,7 @@ class MobiladorAccessibilityService : AccessibilityService() {
     fun updateProfile(profile: com.mobilador.ff.domain.model.MappingProfile) {
         val released = engine.updateProfile(profile)
         if (released.isNotEmpty()) processCommands(released)
+        hud.controls = profile.controls
     }
 
     fun setInputMode(mode: InputMode) {

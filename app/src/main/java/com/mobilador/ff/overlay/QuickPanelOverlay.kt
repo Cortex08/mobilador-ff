@@ -44,6 +44,8 @@ class QuickPanelOverlay(
         /** true quando a mira (mouse) está suspensa — mouse vira cursor de menu em vez de mover a câmera. */
         fun quickPanelAimSuspended(): Boolean
         fun onQuickPanelAimSuspendedChange(suspended: Boolean)
+        fun quickPanelMappingGuideEnabled(): Boolean
+        fun onQuickPanelMappingGuideEnabledChange(enabled: Boolean)
         fun onQuickPanelPauseResume()
         fun onQuickPanelStop()
         fun onQuickPanelApplyPreset(preset: SensitivityPreset)
@@ -303,6 +305,15 @@ class QuickPanelOverlay(
 
         // ---- HUD ----
         root.addView(spacer())
+        root.addView(row {
+            addView(label(context.getString(R.string.mapping_guide_title)).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(Switch(context).apply {
+                isChecked = callbacks.quickPanelMappingGuideEnabled()
+                setOnCheckedChangeListener { _, checked -> callbacks.onQuickPanelMappingGuideEnabledChange(checked) }
+            })
+        })
         root.addView(row {
             addView(label(context.getString(R.string.show_hud_title)).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

@@ -6,11 +6,17 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import com.mobilador.ff.domain.engine.InputMode
+import com.mobilador.ff.domain.model.ControlMapping
+import com.mobilador.ff.domain.model.ControlType
+import com.mobilador.ff.domain.model.InputSource
+import com.mobilador.ff.domain.model.MouseButtonType
 import com.mobilador.ff.domain.model.NormalizedPoint
 import com.mobilador.ff.domain.model.SessionState
+import com.mobilador.ff.domain.model.WheelDirection
 
 /**
  * Overlay HUD (Seção 10): exibe informações sobre a sessão ativa diretamente
@@ -43,6 +49,14 @@ class HudOverlay(private val context: Context) {
         set(value) { field = value.coerceIn(0.1f, 1.0f); hudView?.invalidate() }
 
     var enabled: Boolean = true
+
+    /** Controles do perfil ativo, usados para desenhar o guia de mapeamento (Seção 10.1). */
+    var controls: List<ControlMapping> = emptyList()
+        set(value) { field = value; hudView?.invalidate() }
+
+    /** Liga/desliga o guia visual de teclas sobre o jogo (independente do indicador de estado). */
+    var showMapping: Boolean = true
+        set(value) { field = value; hudView?.invalidate() }
 
     private var windowManager: WindowManager? = null
     private var hudView: HudView? = null
@@ -93,11 +107,31 @@ class HudOverlay(private val context: Context) {
             style = Paint.Style.STROKE
             strokeWidth = 3f
         }
+        private val badgeFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(140, 20, 20, 30)
+            style = Paint.Style.FILL
+        }
+        private val badgeStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(123, 44, 232) // roxo da identidade visual
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+        }
+        private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            setShadowLayer(3f, 0f, 0f, Color.BLACK)
+        }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
 
             val alpha = (opacity * 255).toInt()
+
+            // Guia visual de mapeamento: um badge com a tecla vinculada sobre cada
+            // controle do perfil ativo, na posição real configurada (Seção 10.1).
+            if (showMapping && controls.isNotEmpty()) {
+                drawMappingGuide(canvas, alpha)
+            }
 
             // Indicador de estado (canto superior esquerdo)
             statePaint.color = when (state) {
@@ -136,6 +170,64 @@ class HudOverlay(private val context: Context) {
                 canvas.drawLine(cx, cy - CURSOR_CROSS_SIZE, cx, cy + CURSOR_CROSS_SIZE, cursorPaint)
             }
         }
+
+        private fun drawMappingGuide(canvas: Canvas, alpha: Int) {
+            badgeFillPaint.alpha = (140 * (alpha / 255f)).toInt()
+            badgeStrokePaint.alpha = alpha
+            badgeTextPaint.alpha = alpha
+
+            for (control in controls) {
+                val cx = control.position.x * width
+                val cy = control.position.y * height
+                val badgeRadius = (control.size * height).coerceIn(MIN_BADGE_RADIUS, MAX_BADGE_RADIUS)
+                badgeTextPaint.textSize = badgeRadius * 0.7f
+
+                when (control.type) {
+                    ControlType.JOYSTICK -> {
+                        // Quatro badges menores ao redor do centro, um por direção (Cima/Baixo/Esquerda/Direita).
+                        val offset = badgeRadius * 1.6f
+                        val dirRadius = badgeRadius * 0.62f
+                        drawBadge(canvas, cx, cy - offset, dirRadius, control.up)
+                        drawBadge(canvas, cx, cy + offset, dirRadius, control.down)
+                        drawBadge(canvas, cx - offset, cy, dirRadius, control.left)
+                        drawBadge(canvas, cx + offset, cy, dirRadius, control.right)
+                    }
+                    ControlType.AIM -> {
+                        // Mira segue o mouse: sem tecla fixa, sem badge (igual ao editor de controles).
+                    }
+                    ControlType.TAP, ControlType.COMBO -> {
+                        drawBadge(canvas, cx, cy, badgeRadius, control.primary)
+                    }
+                }
+            }
+        }
+
+        private fun drawBadge(canvas: Canvas, cx: Float, cy: Float, radius: Float, source: InputSource?) {
+            if (source == null) return
+            canvas.drawCircle(cx, cy, radius, badgeFillPaint)
+            canvas.drawCircle(cx, cy, radius, badgeStrokePaint)
+            val label = formatInputSourceShort(source)
+            val textY = cy - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2
+            canvas.drawText(label, cx, textY, badgeTextPaint)
+        }
+
+        /** Rótulo curto para caber dentro de um badge pequeno (ex.: "W", "M1", "R↑"). */
+        private fun formatInputSourceShort(source: InputSource): String = when (source) {
+            is InputSource.Key -> KeyEvent.keyCodeToString(source.keyCode)
+                .removePrefix("KEYCODE_")
+                .let { if (it.length > 4) it.take(4) else it }
+            is InputSource.Mouse -> when (source.button) {
+                MouseButtonType.LEFT -> "M1"
+                MouseButtonType.RIGHT -> "M2"
+                MouseButtonType.MIDDLE -> "M3"
+                MouseButtonType.BACK -> "M4"
+                MouseButtonType.FORWARD -> "M5"
+            }
+            is InputSource.Wheel -> when (source.direction) {
+                WheelDirection.UP -> "R\u2191"
+                WheelDirection.DOWN -> "R\u2193"
+            }
+        }
     }
 
     companion object {
@@ -143,5 +235,7 @@ class HudOverlay(private val context: Context) {
         private const val INDICATOR_RADIUS = 12f
         private const val CURSOR_OUTER_RADIUS = 16f
         private const val CURSOR_CROSS_SIZE = 10f
+        private const val MIN_BADGE_RADIUS = 26f
+        private const val MAX_BADGE_RADIUS = 70f
     }
 }
