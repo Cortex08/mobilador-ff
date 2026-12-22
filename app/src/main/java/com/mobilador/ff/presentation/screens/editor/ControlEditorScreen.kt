@@ -249,6 +249,7 @@ private fun com.mobilador.ff.domain.model.ControlMapping.sourceFor(slot: BindSlo
     BindSlot.DOWN -> down
     BindSlot.LEFT -> left
     BindSlot.RIGHT -> right
+    BindSlot.CURSOR_TOGGLE -> null // não pertence a um controle; ver cursorToggleKey no perfil
 }
 
 @Composable
